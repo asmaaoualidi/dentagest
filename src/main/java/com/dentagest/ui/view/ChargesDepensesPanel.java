@@ -3,6 +3,7 @@ package com.dentagest.ui.view;
 import com.dentagest.domain.Charge;
 import com.dentagest.domain.Depense;
 import com.dentagest.domain.ModePaiement;
+import com.dentagest.ui.Theme;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -36,7 +37,7 @@ public class ChargesDepensesPanel extends JPanel {
     private final JTextField txtMontantPrevu = new JTextField(10);
     private final JComboBox<String> cbPeriodicite =
             new JComboBox<>(new String[]{"MENSUELLE", "TRIMESTRIELLE", "ANNUELLE", "PONCTUELLE"});
-    private final JButton btnCreerCharge = new JButton("Créer la charge");
+    private final JButton btnCreerCharge = Theme.bouton("Créer la charge", true);
     private final DefaultTableModel modeleCharges = modele("Nom", "Type", "Montant prévu (MAD)", "Périodicité");
 
     // Onglet Dépenses
@@ -45,7 +46,7 @@ public class ChargesDepensesPanel extends JPanel {
     private final JTextField txtMontant = new JTextField(10);
     private final JTextField txtDescription = new JTextField(22);
     private final JComboBox<ModePaiement> cbMode = new JComboBox<>(ModePaiement.values());
-    private final JButton btnEnregistrerDepense = new JButton("Enregistrer la dépense");
+    private final JButton btnEnregistrerDepense = Theme.bouton("Enregistrer la dépense", true);
     private final DefaultTableModel modeleDepenses =
             modele("Date", "N° charge", "Montant (MAD)", "Description", "Mode de paiement");
 
@@ -54,12 +55,9 @@ public class ChargesDepensesPanel extends JPanel {
 
     public ChargesDepensesPanel() {
         setLayout(new BorderLayout(10, 10));
-        setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
 
-        JLabel titre = new JLabel("Charges et dépenses du cabinet");
-        titre.setFont(titre.getFont().deriveFont(java.awt.Font.BOLD, 20f));
-        titre.setForeground(new Color(0x1565C0));
-        add(titre, BorderLayout.NORTH);
+        add(Theme.titre("Charges et dépenses du cabinet"), BorderLayout.NORTH);
 
         cbCharge.setRenderer(new DefaultListCellRenderer() {
             @Override
@@ -81,6 +79,7 @@ public class ChargesDepensesPanel extends JPanel {
         progression.setIndeterminate(true);
         progression.setVisible(false);
         JPanel bas = new JPanel(new BorderLayout(10, 0));
+        bas.setOpaque(false);
         bas.add(lblMessage, BorderLayout.CENTER);
         bas.add(progression, BorderLayout.EAST);
         add(bas, BorderLayout.SOUTH);
@@ -88,16 +87,18 @@ public class ChargesDepensesPanel extends JPanel {
 
     private JPanel ongletCharges() {
         JPanel form = new JPanel(new GridBagLayout());
+        form.setOpaque(false);
         ligne(form, 0, "Nom *", txtNom);
         ligne(form, 1, "Type *", txtType);
         ligne(form, 2, "Montant prévu (MAD) *", txtMontantPrevu);
         ligne(form, 3, "Périodicité *", cbPeriodicite);
-        JPanel boutons = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel boutons = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        boutons.setOpaque(false);
         boutons.add(btnCreerCharge);
         ligne(form, 4, "", boutons);
 
-        JPanel p = new JPanel(new BorderLayout(0, 10));
-        p.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        JPanel p = new JPanel(new BorderLayout(0, 12));
+        p.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
         p.add(form, BorderLayout.NORTH);
         p.add(new JScrollPane(tableau(modeleCharges)), BorderLayout.CENTER);
         return p;
@@ -105,17 +106,19 @@ public class ChargesDepensesPanel extends JPanel {
 
     private JPanel ongletDepenses() {
         JPanel form = new JPanel(new GridBagLayout());
+        form.setOpaque(false);
         ligne(form, 0, "Charge *", cbCharge);
         ligne(form, 1, "Date (aaaa-mm-jj) *", txtDate);
         ligne(form, 2, "Montant réel (MAD) *", txtMontant);
         ligne(form, 3, "Description", txtDescription);
         ligne(form, 4, "Mode de paiement *", cbMode);
-        JPanel boutons = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel boutons = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        boutons.setOpaque(false);
         boutons.add(btnEnregistrerDepense);
         ligne(form, 5, "", boutons);
 
-        JPanel p = new JPanel(new BorderLayout(0, 10));
-        p.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        JPanel p = new JPanel(new BorderLayout(0, 12));
+        p.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
         p.add(form, BorderLayout.NORTH);
         p.add(new JScrollPane(tableau(modeleDepenses)), BorderLayout.CENTER);
         return p;
@@ -170,7 +173,7 @@ public class ChargesDepensesPanel extends JPanel {
 
     public void message(String texte, boolean succes) {
         lblMessage.setText(texte);
-        lblMessage.setForeground(succes ? new Color(0x2E7D32) : new Color(0xC62828));
+        lblMessage.setForeground(succes ? Theme.VERT : Theme.ROUGE);
     }
 
     public void setChargement(boolean enCours) {
@@ -190,18 +193,18 @@ public class ChargesDepensesPanel extends JPanel {
     }
 
     private static JTable tableau(DefaultTableModel m) {
-        JTable t = new JTable(m);
-        t.setRowHeight(24);
-        return t;
+        return Theme.tableau(m);
     }
 
     private static void ligne(JPanel p, int row, String libelle, JComponent champ) {
         GridBagConstraints g = new GridBagConstraints();
-        g.insets = new Insets(4, 4, 4, 8);
+        g.insets = new Insets(5, 4, 5, 10);
         g.gridy = row;
         g.anchor = GridBagConstraints.WEST;
         g.gridx = 0;
-        p.add(new JLabel(libelle), g);
+        JLabel l = new JLabel(libelle);
+        l.setForeground(Theme.TEXTE);
+        p.add(l, g);
         g.gridx = 1;
         p.add(champ, g);
     }

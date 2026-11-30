@@ -1,4 +1,4 @@
-package com.dentagest;
+package com.dentagest.dev;
 
 import com.dentagest.config.ApplicationContext;
 import com.dentagest.domain.Charge;
@@ -19,7 +19,7 @@ import java.sql.Connection;
 import java.sql.Statement;
 import java.time.LocalDate;
 
-public class TestFinance {
+public class DemoFinance {
 
     public static void main(String[] args) {
         remettreAZero();

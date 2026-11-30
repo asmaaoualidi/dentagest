@@ -1,8 +1,8 @@
 package com.dentagest.ui.view;
 
 import com.dentagest.dto.ResumeCaisseDto;
+import com.dentagest.ui.Theme;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
@@ -23,7 +23,7 @@ public class CaissePanel extends JPanel {
     private final JLabel lblEntrees = valeur();
     private final JLabel lblSorties = valeur();
     private final JLabel lblMessage = new JLabel(" ");
-    private final JButton btnActualiser = new JButton("Actualiser");
+    private final JButton btnActualiser = Theme.bouton("Actualiser", true);
     private final JProgressBar progression = new JProgressBar();
     private final DefaultTableModel modele = new DefaultTableModel(
             new Object[]{"Type", "Montant (MAD)", "Libellé"}, 0) {
@@ -35,32 +35,34 @@ public class CaissePanel extends JPanel {
 
     public CaissePanel() {
         setLayout(new BorderLayout(10, 10));
-        setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
 
-        JLabel titre = new JLabel("Caisse du cabinet");
-        titre.setFont(titre.getFont().deriveFont(Font.BOLD, 20f));
-        titre.setForeground(new Color(0x1565C0));
+        JLabel titre = Theme.titre("Caisse du cabinet");
 
-        JPanel cartes = new JPanel(new GridLayout(1, 3, 10, 0));
-        cartes.add(carte("Solde", lblSolde));
-        cartes.add(carte("Entrées (paiements)", lblEntrees));
-        cartes.add(carte("Sorties (dépenses)", lblSorties));
+        JPanel cartes = new JPanel(new GridLayout(1, 3, 12, 0));
+        cartes.setOpaque(false);
+        cartes.add(Theme.carte("Solde", lblSolde));
+        cartes.add(Theme.carte("Entrées (paiements)", lblEntrees));
+        cartes.add(Theme.carte("Sorties (dépenses)", lblSorties));
 
-        JPanel haut = new JPanel(new BorderLayout(0, 10));
+        JPanel haut = new JPanel(new BorderLayout(0, 12));
+        haut.setOpaque(false);
         haut.add(titre, BorderLayout.NORTH);
         haut.add(cartes, BorderLayout.CENTER);
         add(haut, BorderLayout.NORTH);
 
-        JTable table = new JTable(modele);
-        table.setRowHeight(24);
-        table.setAutoCreateRowSorter(false); // l'ordre du journal vient de la base
-        add(new JScrollPane(table), BorderLayout.CENTER);
+        JTable table = Theme.tableau(modele);
+        JScrollPane scroll = new JScrollPane(table);
+        scroll.setBorder(BorderFactory.createLineBorder(new java.awt.Color(0xD0D7DE)));
+        add(scroll, BorderLayout.CENTER);
 
         progression.setIndeterminate(true);
         progression.setVisible(false);
         JPanel bas = new JPanel(new BorderLayout(10, 0));
+        bas.setOpaque(false);
         bas.add(lblMessage, BorderLayout.CENTER);
         JPanel droite = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        droite.setOpaque(false);
         droite.add(progression);
         droite.add(btnActualiser);
         bas.add(droite, BorderLayout.EAST);
@@ -77,14 +79,14 @@ public class CaissePanel extends JPanel {
         progression.setVisible(enCours);
         if (enCours) {
             lblMessage.setText("Chargement…");
-            lblMessage.setForeground(Color.DARK_GRAY);
+            lblMessage.setForeground(Theme.GRIS);
         }
     }
 
     public void afficher(ResumeCaisseDto r) {
         String solde = String.valueOf(r.getCaisse().getSolde());
         lblSolde.setText(solde + " MAD");
-        lblSolde.setForeground(solde.startsWith("-") ? new Color(0xC62828) : new Color(0x2E7D32));
+        lblSolde.setForeground(solde.startsWith("-") ? Theme.ROUGE : Theme.VERT);
         lblEntrees.setText(r.getEntrees() + " MAD");
         lblSorties.setText(r.getSorties() + " MAD");
 
@@ -95,33 +97,21 @@ public class CaissePanel extends JPanel {
 
         if (r.isCoherent()) {
             lblMessage.setText("Caisse cohérente : solde = entrées − sorties.");
-            lblMessage.setForeground(new Color(0x2E7D32));
+            lblMessage.setForeground(Theme.VERT);
         } else {
             lblMessage.setText("Incohérence détectée entre le solde et les mouvements.");
-            lblMessage.setForeground(new Color(0xC62828));
+            lblMessage.setForeground(Theme.ROUGE);
         }
     }
 
     public void afficherErreur(String message) {
         lblMessage.setText(message);
-        lblMessage.setForeground(new Color(0xC62828));
+        lblMessage.setForeground(Theme.ROUGE);
     }
 
     private static JLabel valeur() {
         JLabel l = new JLabel("—", SwingConstants.CENTER);
         l.setFont(l.getFont().deriveFont(Font.BOLD, 22f));
         return l;
-    }
-
-    private static JPanel carte(String titre, JLabel valeur) {
-        JPanel p = new JPanel(new BorderLayout(0, 6));
-        p.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(0xB0BEC5)),
-                BorderFactory.createEmptyBorder(10, 10, 10, 10)));
-        JLabel t = new JLabel(titre, SwingConstants.CENTER);
-        t.setForeground(Color.GRAY);
-        p.add(t, BorderLayout.NORTH);
-        p.add(valeur, BorderLayout.CENTER);
-        return p;
     }
 }

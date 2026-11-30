@@ -1,11 +1,11 @@
-package com.dentagest;
+package com.dentagest.dev;
 
 import com.dentagest.config.ApplicationContext;
 import com.dentagest.domain.Facture;
 import com.dentagest.util.FacturePdfExporter;
 import java.io.File;
 
-public class TestPdf {
+public class DemoPdf {
     public static void main(String[] args) {
         var ctx = ApplicationContext.getInstance();
         String role = "Secrétaire";
