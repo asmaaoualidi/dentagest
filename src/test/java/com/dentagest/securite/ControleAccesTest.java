@@ -1,0 +1,85 @@
+package com.dentagest.securite;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
+
+import com.dentagest.domain.TypeRole;
+import com.dentagest.exceptions.AccesRefuseException;
+import org.junit.After;
+import org.junit.Test;
+
+/**
+ * Vérifie le contrôle des droits (BF-04, CA-04) sans base de données.
+ * La matrice testée est celle du cahier des charges.
+ */
+public class ControleAccesTest {
+
+    private final ControleAcces controle = new ControleAccesImpl();
+
+    @After
+    public void fermerSession() {
+        UtilisateurCourant.fermerSession();
+    }
+
+    @Test
+    public void administrateurGereLesComptesEtLeCabinet() {
+        UtilisateurCourant.simuler("admin", TypeRole.ADMINISTRATEUR);
+        assertTrue(controle.peutGerer(Droit.COMPTES));
+        assertTrue(controle.peutGerer(Droit.CABINET));
+        controle.verifierGestion(Droit.COMPTES); // ne doit pas lever d'exception
+    }
+
+    @Test
+    public void administrateurNAccedePasAuxPatients() {
+        UtilisateurCourant.simuler("admin", TypeRole.ADMINISTRATEUR);
+        assertFalse(controle.peutConsulter(Droit.PATIENTS));
+    }
+
+    @Test
+    public void secretaireGereLesPatientsMaisPasLesComptes() {
+        UtilisateurCourant.simuler("secretaire", TypeRole.SECRETAIRE);
+        assertTrue(controle.peutGerer(Droit.PATIENTS));
+        assertFalse(controle.peutGerer(Droit.COMPTES));
+    }
+
+    /** CA-04 : l'action est refusée par le service même si le menu est masqué. */
+    @Test(expected = AccesRefuseException.class)
+    public void secretaireRefuseeSurLesComptes() {
+        UtilisateurCourant.simuler("secretaire", TypeRole.SECRETAIRE);
+        controle.verifierGestion(Droit.COMPTES);
+    }
+
+    /** BNF-01 : une session secrétaire qui tente une opération clinique est refusée. */
+    @Test(expected = AccesRefuseException.class)
+    public void secretaireRefuseeSurLeDossierMedical() {
+        UtilisateurCourant.simuler("secretaire", TypeRole.SECRETAIRE);
+        controle.verifierConsultation(Droit.DOSSIER_MEDICAL);
+    }
+
+    @Test
+    public void medecinConsulteLesPatientsSansLesModifier() {
+        UtilisateurCourant.simuler("medecin", TypeRole.MEDECIN);
+        assertTrue(controle.peutConsulter(Droit.PATIENTS));
+        assertFalse(controle.peutGerer(Droit.PATIENTS));
+        try {
+            controle.verifierGestion(Droit.PATIENTS);
+            fail("Le médecin ne doit pas pouvoir modifier un patient");
+        } catch (AccesRefuseException attendu) {
+            assertTrue(attendu.getMessage().contains("Médecin"));
+        }
+    }
+
+    @Test(expected = AccesRefuseException.class)
+    public void sansSessionToutEstRefuse() {
+        controle.verifierConsultation(Droit.PATIENTS);
+    }
+
+    @Test
+    public void matriceCaisseConsultationAdministrateurSeulement() {
+        assertEquals(NiveauAcces.CONSULTER, Droit.CAISSE.niveauPour(TypeRole.ADMINISTRATEUR));
+        assertEquals(NiveauAcces.AUCUN, Droit.CAISSE.niveauPour(TypeRole.SECRETAIRE));
+        assertEquals(NiveauAcces.AUCUN, Droit.CAISSE.niveauPour(TypeRole.MEDECIN));
+    }
+}
