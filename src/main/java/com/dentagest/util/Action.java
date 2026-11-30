@@ -1,0 +1,11 @@
+package com.dentagest.util;
+
+public enum Action {
+    FACTURER,
+    ENREGISTRER_PAIEMENT,
+    CONSULTER_SITUATION,
+    EXPORTER_FACTURE_PDF,
+    GERER_CHARGES,
+    ENREGISTRER_DEPENSE,
+    CONSULTER_CAISSE
+}

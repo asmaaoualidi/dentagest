@@ -37,3 +37,8 @@ build/
 
 ### Mac OS ###
 .DS_Store
+
+
+### DentaGest ###
+src/main/resources/application.properties
+.idea/
