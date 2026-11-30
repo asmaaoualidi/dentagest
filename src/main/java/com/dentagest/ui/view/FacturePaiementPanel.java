@@ -24,6 +24,9 @@ import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 import javax.swing.table.DefaultTableModel;
+import java.io.File;
+import javax.swing.JFileChooser;
+import javax.swing.filechooser.FileNameExtensionFilter;
 
 /** Vue Facture et paiement : aucun accès à la base, aucune règle métier. */
 public class FacturePaiementPanel extends JPanel {
@@ -42,6 +45,7 @@ public class FacturePaiementPanel extends JPanel {
     private final JTextField txtMontantPaiement = new JTextField(10);
     private final JComboBox<ModePaiement> cbMode = new JComboBox<>(ModePaiement.values());
     private final JButton btnPayer = new JButton("Enregistrer le paiement");
+    private final JButton btnPdf = new JButton("Exporter en PDF");
 
     private final DefaultTableModel modelePaiements = new DefaultTableModel(
             new Object[]{"Date", "Montant (MAD)", "Mode de paiement"}, 0) {
@@ -100,6 +104,7 @@ public class FacturePaiementPanel extends JPanel {
         p.gridx = 2; paiement.add(new JLabel("Mode *"), p);
         p.gridx = 3; paiement.add(cbMode, p);
         p.gridx = 4; paiement.add(btnPayer, p);
+        p.gridx = 5; paiement.add(btnPdf, p);
 
         JTable table = new JTable(modelePaiements);
         table.setRowHeight(24);
@@ -124,14 +129,15 @@ public class FacturePaiementPanel extends JPanel {
         add(milieu, BorderLayout.CENTER);
         add(bas, BorderLayout.SOUTH);
 
-        btnPayer.setEnabled(false); // activé quand une facture est affichée
+        btnPayer.setEnabled(false);
+        btnPdf.setEnabled(false); // activé quand une facture est affichée// activé quand une facture est affichée
     }
 
     // ---- Abonnements des boutons (appelés par le contrôleur)
     public void setOnEtablir(Runnable a) { btnEtablir.addActionListener(e -> a.run()); }
     public void setOnOuvrir(Runnable a) { btnOuvrir.addActionListener(e -> a.run()); }
     public void setOnPayer(Runnable a) { btnPayer.addActionListener(e -> a.run()); }
-
+    public void setOnPdf(Runnable a) { btnPdf.addActionListener(e -> a.run()); }
     // ---- Lecture des champs (texte brut : la validation est faite par le contrôleur)
     public String getConsultationTexte() { return txtConsultation.getText().trim(); }
     public String getIdFactureTexte() { return txtIdFacture.getText().trim(); }
@@ -151,7 +157,8 @@ public class FacturePaiementPanel extends JPanel {
         for (Paiement p : paiements) {
             modelePaiements.addRow(new Object[]{p.getDatePaiement(), p.getMontant(), p.getModePaiement()});
         }
-        btnPayer.setEnabled(reste.signum() > 0); // facture soldée : plus de paiement possible
+        btnPayer.setEnabled(reste.signum() > 0);
+        btnPdf.setEnabled(true);// facture soldée : plus de paiement possible
     }
 
     public void viderPaiement() {
@@ -193,5 +200,20 @@ public class FacturePaiementPanel extends JPanel {
     /** Après une erreur : le bouton Payer reste utilisable tant qu'un reste à payer est affiché. */
     public void reactiverPaiementSiPossible() {
         btnPayer.setEnabled(!lblReste.getText().startsWith("0.00"));
+    }
+    /** Fenêtre « Enregistrer sous » : retourne le fichier choisi, ou null si l'utilisateur annule. */
+    public File choisirFichierPdf(String nomPropose) {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setDialogTitle("Exporter la facture en PDF");
+        chooser.setFileFilter(new FileNameExtensionFilter("Fichier PDF (*.pdf)", "pdf"));
+        chooser.setSelectedFile(new File(nomPropose));
+        if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return null;
+        }
+        File f = chooser.getSelectedFile();
+        if (!f.getName().toLowerCase().endsWith(".pdf")) {
+            f = new File(f.getParentFile(), f.getName() + ".pdf");
+        }
+        return f;
     }
 }

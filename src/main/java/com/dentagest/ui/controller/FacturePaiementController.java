@@ -6,6 +6,8 @@ import com.dentagest.exceptions.FinanceException;
 import com.dentagest.service.api.FactureService;
 import com.dentagest.service.api.PaiementService;
 import com.dentagest.ui.view.FacturePaiementPanel;
+import com.dentagest.util.FacturePdfExporter;
+import java.io.File;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -27,6 +29,7 @@ public class FacturePaiementController {
     private final PaiementService paiementService;
     private final String role;
     private Long idFactureCourante; // facture affichée (lue et écrite uniquement sur l'EDT)
+    private Resultat derniere;      // dernières données affichées (EDT uniquement)
 
     public FacturePaiementController(FacturePaiementPanel vue, FactureService factureService,
                                      PaiementService paiementService, String role) {
@@ -37,6 +40,7 @@ public class FacturePaiementController {
         vue.setOnEtablir(this::etablirFacture);
         vue.setOnOuvrir(this::ouvrirFacture);
         vue.setOnPayer(this::enregistrerPaiement);
+        vue.setOnPdf(this::exporterPdf);
     }
 
     private void etablirFacture() {
@@ -93,6 +97,23 @@ public class FacturePaiementController {
         });
     }
 
+    /** Exporte la facture affichée en PDF (BF-23). Ne crée ni facture ni paiement (CA-23). */
+    private void exporterPdf() {
+        if (derniere == null) {
+            vue.message("Établissez ou ouvrez d'abord une facture.", false);
+            return;
+        }
+        Resultat r = derniere;
+        File fichier = vue.choisirFichierPdf("facture_" + r.facture().getNumero() + ".pdf");
+        if (fichier == null) {
+            return; // l'utilisateur a annulé
+        }
+        executer(() -> {
+            FacturePdfExporter.exporter(r.facture(), r.reste(), r.paiements(), fichier);
+            return fichier;
+        }, f -> vue.message("PDF enregistré : " + f.getAbsolutePath(), true));
+    }
+
     private Resultat lire(Long idFacture) {
         Facture f = factureService.trouver(role, idFacture);
         return new Resultat(f, paiementService.resteAPayer(role, idFacture),
@@ -100,6 +121,7 @@ public class FacturePaiementController {
     }
 
     private void afficher(Resultat r) {
+        derniere = r;
         idFactureCourante = r.facture().getIdFacture();
         vue.afficher(r.facture(), r.reste(), r.paiements());
     }
