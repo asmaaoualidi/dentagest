@@ -8,5 +8,8 @@ public interface ActRepo extends CrudRepo<Act, Long> {
     /** Vrai si un autre acte porte déjà ce nom. */
     boolean existsByNom(String nom, Long idExclu);
 
+    /** Vrai si l'acte figure dans au moins une consultation. */
+    boolean estUtilise(Long id);
+
     boolean deleteById(Long id);
 }
