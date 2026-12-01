@@ -29,7 +29,7 @@ import com.dentagest.ui.contrellers.PatientController;
 import com.dentagest.ui.contrellers.UtilisateurController;
 import java.sql.Connection;
 import java.sql.SQLException;
-import ma.dentagest.config.DatabaseConnection;
+import com.dentagest.config.DatabaseConnection;
 
 /**
  * Assemblage des composants (couche Configuration des consignes).
