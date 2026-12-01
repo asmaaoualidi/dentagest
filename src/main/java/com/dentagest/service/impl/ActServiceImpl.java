@@ -29,7 +29,7 @@ public class ActServiceImpl implements ActService {
 
     @Override
     public List<ActDto> lister() {
-        controleAcces.verifierConsultation(Droit.CATALOGUES);
+        controleAcces.verifierConsultation(Droit.CATALOGUE_ACTES);
         List<ActDto> dtos = new ArrayList<>();
         for (Act act : actRepo.findAll()) {
             dtos.add(versDto(act));
@@ -39,13 +39,13 @@ public class ActServiceImpl implements ActService {
 
     @Override
     public ActDto trouverParId(Long idAct) {
-        controleAcces.verifierConsultation(Droit.CATALOGUES);
+        controleAcces.verifierConsultation(Droit.CATALOGUE_ACTES);
         return versDto(actExistant(idAct));
     }
 
     @Override
     public ActDto creer(ActRequest r) {
-        controleAcces.verifierGestion(Droit.CATALOGUES);
+        controleAcces.verifierGestion(Droit.CATALOGUE_ACTES);
         Map<String, String> erreurs = validator.valider(r);
         verifierNomUnique(erreurs, r == null ? null : r.nom(), null);
         if (!erreurs.isEmpty()) {
@@ -59,7 +59,7 @@ public class ActServiceImpl implements ActService {
 
     @Override
     public ActDto modifier(ActRequest r) {
-        controleAcces.verifierGestion(Droit.CATALOGUES);
+        controleAcces.verifierGestion(Droit.CATALOGUE_ACTES);
         Map<String, String> erreurs = validator.valider(r);
         if (r != null && r.idAct() != null) {
             verifierNomUnique(erreurs, r.nom(), r.idAct());
@@ -77,7 +77,7 @@ public class ActServiceImpl implements ActService {
 
     @Override
     public void supprimer(Long idAct) {
-        controleAcces.verifierGestion(Droit.CATALOGUES);
+        controleAcces.verifierGestion(Droit.CATALOGUE_ACTES);
         actExistant(idAct);
         if (actRepo.estUtilise(idAct)) {
             throw new ServiceException("Cet acte figure dans des consultations : suppression impossible.");

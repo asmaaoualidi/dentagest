@@ -46,7 +46,18 @@ public class ActRepoImpl implements ActRepo {
             throw new RepositoryException("Erreur pendant la vérification du nom de l'acte", e);
         }
     }
-
+    @Override
+    public boolean estUtilise(Long id) {
+        String sql = "SELECT 1 FROM consultation_acte WHERE act_id = ? LIMIT 1";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException e) {
+            throw new RepositoryException("Erreur pendant la vérification d'usage de l'acte " + id, e);
+        }
+    }
     @Override
     public Act save(Act act) {
         String sql = "INSERT INTO act (nom, prixBase) VALUES (?, ?)";
