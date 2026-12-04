@@ -21,4 +21,7 @@ public interface CrudRepo<T, ID> {
 
     /** Retourne vrai si une ligne a été modifiée. */
     boolean update(T element);
+
+    boolean delete(T element);
+    boolean deleteById(ID id);
 }

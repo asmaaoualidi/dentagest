@@ -1,4 +1,8 @@
 package com.dentagest.repository.api;
 
-public interface ChargeRepo {
+import com.dentagest.domain.Charge;
+import java.util.List;
+
+public interface ChargeRepo extends CrudRepo<Charge, Long> {
+    List<Charge> findByCabinet(Long idCabinet);
 }
