@@ -19,6 +19,13 @@ USE dentagest;
 -- -----------------------------------------------------------------------------
 -- Suppression des tables (les autres modules ajoutent leurs DROP ICI, au-dessus)
 -- -----------------------------------------------------------------------------
+DROP TABLE IF EXISTS certificat;
+DROP TABLE IF EXISTS prescription;
+DROP TABLE IF EXISTS ordonnance;
+DROP TABLE IF EXISTS consultation_acte;
+DROP TABLE IF EXISTS consultation;
+DROP TABLE IF EXISTS medicament;
+DROP TABLE IF EXISTS act;
 DROP TABLE IF EXISTS medecin;
 DROP TABLE IF EXISTS `user`;
 DROP TABLE IF EXISTS role;
@@ -169,6 +176,129 @@ INSERT INTO patient (cin, nom, prenom, dateNaissance, sexe, telephone, adresse) 
 -- MODULE 3 : Soins (Asmaa Oualidi)
 -- =============================================================================
 
+-- Catalogue des actes (BF-18) : prix de base strictement positif (CA-18).
+CREATE TABLE act (
+                     id        BIGINT        NOT NULL AUTO_INCREMENT,
+                     nom       VARCHAR(100)  NOT NULL,
+                     prixBase  DECIMAL(10,2) NOT NULL,
+                     CONSTRAINT pk_act PRIMARY KEY (id),
+                     CONSTRAINT uk_act_nom UNIQUE (nom),
+                     CONSTRAINT chk_act_prix CHECK (prixBase > 0)
+);
+
+-- Catalogue des medicaments (BF-21).
+CREATE TABLE medicament (
+                            id     BIGINT       NOT NULL AUTO_INCREMENT,
+                            nom    VARCHAR(100) NOT NULL,
+                            forme  VARCHAR(50),
+                            dosage VARCHAR(50),
+                            CONSTRAINT pk_medicament PRIMARY KEY (id),
+                            CONSTRAINT uk_medicament_nom UNIQUE (nom)
+);
+
+-- Consultation (BF-15). total = somme des prix appliques (BF-17).
+CREATE TABLE consultation (
+                              id               BIGINT        NOT NULL AUTO_INCREMENT,
+                              dossier_id       BIGINT        NOT NULL,
+                              medecin_id       BIGINT        NOT NULL,
+                              dateConsultation DATE          NOT NULL,
+                              diagnostic       VARCHAR(500),
+                              remarque         VARCHAR(500),
+                              total            DECIMAL(10,2) NOT NULL DEFAULT 0,
+                              CONSTRAINT pk_consultation PRIMARY KEY (id),
+                              CONSTRAINT chk_consultation_total CHECK (total >= 0),
+                              CONSTRAINT fk_consultation_dossier FOREIGN KEY (dossier_id) REFERENCES dossiermedical (id),
+                              CONSTRAINT fk_consultation_medecin FOREIGN KEY (medecin_id) REFERENCES medecin (id)
+);
+CREATE INDEX idx_consultation_dossier ON consultation (dossier_id, dateConsultation);
+
+-- Actes realises (BF-16). numeroDent facultatif ; prixApplique conserve meme si le catalogue change (CA-16).
+CREATE TABLE consultation_acte (
+                                   id              BIGINT        NOT NULL AUTO_INCREMENT,
+                                   consultation_id BIGINT        NOT NULL,
+                                   act_id          BIGINT        NOT NULL,
+                                   numeroDent      VARCHAR(5),
+                                   prixApplique    DECIMAL(10,2) NOT NULL,
+                                   CONSTRAINT pk_consultation_acte PRIMARY KEY (id),
+                                   CONSTRAINT chk_consultation_acte_prix CHECK (prixApplique >= 0),
+                                   CONSTRAINT fk_ca_consultation FOREIGN KEY (consultation_id) REFERENCES consultation (id) ON DELETE CASCADE,
+                                   CONSTRAINT fk_ca_act FOREIGN KEY (act_id) REFERENCES act (id)
+);
+
+-- Ordonnance (BF-19).
+CREATE TABLE ordonnance (
+                            id              BIGINT NOT NULL AUTO_INCREMENT,
+                            consultation_id BIGINT NOT NULL,
+                            dateOrdonnance  DATE   NOT NULL,
+                            CONSTRAINT pk_ordonnance PRIMARY KEY (id),
+                            CONSTRAINT fk_ordonnance_consultation FOREIGN KEY (consultation_id) REFERENCES consultation (id) ON DELETE CASCADE
+);
+
+-- Prescription (BF-20) : quantite strictement positive (CA-20).
+-- Pas de ON DELETE CASCADE vers medicament : un medicament utilise ne se supprime pas (RG-12).
+CREATE TABLE prescription (
+                              id            BIGINT       NOT NULL AUTO_INCREMENT,
+                              ordonnance_id BIGINT       NOT NULL,
+                              medicament_id BIGINT       NOT NULL,
+                              quantite      INT          NOT NULL,
+                              posologie     VARCHAR(200),
+                              CONSTRAINT pk_prescription PRIMARY KEY (id),
+                              CONSTRAINT chk_prescription_quantite CHECK (quantite > 0),
+                              CONSTRAINT fk_prescription_ordonnance FOREIGN KEY (ordonnance_id) REFERENCES ordonnance (id) ON DELETE CASCADE,
+                              CONSTRAINT fk_prescription_medicament FOREIGN KEY (medicament_id) REFERENCES medicament (id)
+);
+
+-- Certificat (BF-22) : duree de repos jamais negative (CA-22).
+CREATE TABLE certificat (
+                            id              BIGINT       NOT NULL AUTO_INCREMENT,
+                            consultation_id BIGINT       NOT NULL,
+                            dateCertificat  DATE         NOT NULL,
+                            dureeRepos      INT          NOT NULL DEFAULT 0,
+                            contenu         VARCHAR(500),
+                            CONSTRAINT pk_certificat PRIMARY KEY (id),
+                            CONSTRAINT chk_certificat_repos CHECK (dureeRepos >= 0),
+                            CONSTRAINT fk_certificat_consultation FOREIGN KEY (consultation_id) REFERENCES consultation (id) ON DELETE CASCADE
+);
+
+-- ---------- Donnees de test du module 3 ----------
+INSERT INTO act (id, nom, prixBase) VALUES
+                                        (1, 'Détartrage',          300.00),
+                                        (2, 'Extraction simple',   500.00),
+                                        (3, 'Plombage',            400.00),
+                                        (4, 'Dévitalisation',      800.00),
+                                        (5, 'Couronne céramique', 2500.00),
+                                        (6, 'Blanchiment',        1500.00);
+
+INSERT INTO medicament (id, nom, forme, dosage) VALUES
+                                                    (1, 'Amoxicilline',                 'Gélule',   '500 mg'),
+                                                    (2, 'Paracétamol',                  'Comprimé', '1 g'),
+                                                    (3, 'Ibuprofène',                   'Comprimé', '400 mg'),
+                                                    (4, 'Métronidazole',                'Comprimé', '500 mg'),
+                                                    (5, 'Bain de bouche chlorhexidine', 'Solution', '0,12 %');
+
+-- Consultations fictives : dossiers 1 a 3 (Mohamed) et medecins 2 et 3 (Sara).
+INSERT INTO consultation (id, dossier_id, medecin_id, dateConsultation, diagnostic, remarque, total) VALUES
+                                                                                                         (1, 1, 2, '2026-11-10', 'Carie molaire',            'Contrôle dans 6 mois', 800.00),
+                                                                                                         (2, 2, 2, '2026-11-12', 'Tartre important',         NULL,                   300.00),
+                                                                                                         (3, 3, 3, '2026-11-15', 'Dent de sagesse incluse',  'Repos conseillé',      500.00);
+
+INSERT INTO consultation_acte (consultation_id, act_id, numeroDent, prixApplique) VALUES
+                                                                                      (1, 1, NULL, 300.00),
+                                                                                      (1, 2, '38', 500.00),   -- 300 + 500 = 800 MAD
+                                                                                      (2, 1, NULL, 300.00),
+                                                                                      (3, 2, '48', 500.00);
+
+INSERT INTO ordonnance (id, consultation_id, dateOrdonnance) VALUES
+                                                                 (1, 1, '2026-11-10'),
+                                                                 (2, 3, '2026-11-15');
+
+INSERT INTO prescription (ordonnance_id, medicament_id, quantite, posologie) VALUES
+                                                                                 (1, 1, 2, '1 gélule 3 fois par jour pendant 7 jours'),
+                                                                                 (1, 2, 1, '1 comprime si douleur'),
+                                                                                 (2, 3, 2, '1 comprime matin et soir');
+
+INSERT INTO certificat (consultation_id, dateCertificat, dureeRepos, contenu) VALUES
+    (3, '2026-11-15', 2, 'Repos de 2 jours après extraction');
 -- =============================================================================
 -- MODULE 4 : Finances (Maryam Khalfaoui)
 -- =============================================================================

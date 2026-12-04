@@ -1,4 +1,4 @@
-package ma.dentagest.config;
+package com.dentagest.config;
 
 import java.io.IOException;
 import java.io.InputStream;
