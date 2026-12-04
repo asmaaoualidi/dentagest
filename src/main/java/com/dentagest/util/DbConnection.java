@@ -26,7 +26,7 @@ public final class DbConnection {
 
     private static Connection depuisProprietes() {
         var cl = Thread.currentThread().getContextClassLoader();
-        try (InputStream in = cl.getResourceAsStream("application.properties")) {
+        try (InputStream in = cl.getResourceAsStream("db/application.properties")) {
             if (in == null) {
                 throw new FinanceException("Fichier application.properties introuvable.");
             }
