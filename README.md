@@ -1,25 +1,93 @@
-# dentagest
-# DentaGest - Gestion d'un cabinet dentaire
+# DentaGest
 
-Projet du module Java avancée (EMSI Rabat), encadré par Pr. Omar El Midaoui.
-Application de bureau Java (Swing, JDBC, MySQL). Données fictives uniquement.
-
-## Prérequis
-
-- JDK [version]
-- Maven [version]
-- MySQL 8.0 ou supérieur [version utilisée]
+Application de gestion de cabinet dentaire — projet du module Java avancée (EMSI Rabat, 4IIR, 2026-2027).
+Java, Maven, Swing, JDBC, MySQL 8. Architecture en couches : domain, dto, repository, service, contrôleur, vue, configuration.
 
 ## Installation
 
-1. Créer la base dans MySQL Workbench :
-   CREATE DATABASE dentagest CHARACTER SET utf8mb4;
-2. Exécuter dans l'ordre les scripts de src/main/resources/sql :
-   schema.sql, puis donnees_test.sql
-3. Copier src/main/resources/application.properties.example vers
-   src/main/resources/application.properties, puis y mettre votre mot de passe MySQL.
-   Ce fichier n'est jamais envoyé sur GitHub.
-4. Lancer la classe com.dentagest.DentaGestApp.
+1. Démarrer MySQL.
+2. Créer la base et les données de test :
+   ```bash
+   mysql -u root -p < src/main/resources/db/schema.sql
+   ```
+   Le script supprime puis recrée les tables : à ne pas lancer sur des données à conserver.
+3. Adapter `src/main/resources/application.properties` (`db.url`, `db.user`, `db.password`).
+   Pour ne pas envoyer son mot de passe local sur GitHub :
+   ```bash
+   git update-index --assume-unchanged src/main/resources/application.properties
+   ```
+4. Dans IntelliJ : recharger le projet Maven, puis lancer la classe principale du module voulu.
+
+## Module 1 — Utilisateurs, cabinet et patients (Sara Moudnib)
+
+Besoins couverts : BF-02 à BF-07 (BF-08 prévu au sprint 3 avec le module 2).
+
+- **Lancement isolé** : `com.dentagest.Module1App`.
+- **Session simulée** : l'authentification (BF-01) est hors du plan. Au démarrage, on choisit un compte actif ;
+  `UtilisateurCourant` garde son login et son rôle.
+- **Contrôle des droits** : `com.dentagest.securite` contient la matrice du cahier des charges (`Droit`)
+  et l'interface `ControleAcces`, à utiliser au début de chaque méthode de service :
+  ```java
+  controleAcces.verifierGestion(Droit.FACTURES);
+  ```
+- **En-tête des PDF** (BF-06) : `CabinetService.getEnTeteDocuments()`.
+- **Médecins pour le médecin traitant** (BF-09) : `UserService.listerMedecinsActifs()`.
+- **Tester un module seul** sans écran de choix : `UtilisateurCourant.simuler("login", TypeRole.SECRETAIRE);`
+
+### Comptes de démonstration
+
+| Rôle | Login | Mot de passe | Statut |
+| --- | --- | --- | --- |
+| Administrateur | k.alaoui | Admin@2026 | Actif |
+| Médecin | dr.tazi | Medecin@2026 | Actif |
+| Médecin | dr.benjelloun | Medecin@2026 | Actif |
+| Secrétaire | n.idrissi | Secretaire@2026 | Actif |
+| Secrétaire | h.mansouri | Secretaire@2026 | Désactivé |
+
+Les mots de passe sont stockés hachés (PBKDF2), jamais en clair.
+
+### Organisation du code du module 1
+
+```text
+com.dentagest
+├── Module1App.java              lancement du module seul
+├── config/ApplicationContext    assemblage des repositories, services, contrôleurs
+├── domain/                      Cabinet, Role, User, Medecin, Patient + énumérations
+├── dto/utilisateur|cabinet|patient   requêtes et réponses entre couches
+├── exceptions/                  ServiceException, ValidationException, AccesRefuseException, RepositoryException
+├── repository/api|jdbcMySql     contrats et implémentations JDBC
+├── securite/                    Droit, NiveauAcces, UtilisateurCourant, ControleAcces
+├── service/api|impl|transaction services, validateurs, hachage, transactions
+└── ui/                          contrôleurs, thème de la charte, écrans Swing
+```
+## Module 3 — Soins : consultations, ordonnances, certificats (Asmaa Oualidi)
+
+Besoins couverts : BF-15 à BF-18 (consultations, actes, total, catalogue des actes). Prévus aux sprints suivants : BF-19 à BF-22 (ordonnances, prescriptions, catalogue des médicaments, certificats) et BF-23 (PDF des ordonnances et certificats).
+
+- **Catalogue des actes** : `ActService` (l'administrateur gère, le médecin consulte). Le prix de base est strictement positif (CA-18). Un acte déjà utilisé dans une consultation ne peut pas être supprimé.
+- **Consultations** : `ConsultationService` (le médecin gère). Chaque consultation est liée à un dossier médical et à un médecin.
+- **Actes réalisés** : un acte s'ajoute avec une dent facultative (numérotation à deux chiffres, par exemple 38). Le prix appliqué est conservé : si le prix du catalogue change plus tard, les anciennes consultations gardent leur prix (CA-16).
+- **Total automatique** (BF-17) : le total est recalculé à chaque ajout ou retrait d'acte, dans la même transaction. Exemple des données de test : 300 + 500 = 800 MAD.
+- **Pour le dossier médical complet** (BF-10) : `ConsultationService.listerParDossier(idDossier)`. Les ordonnances et les certificats par dossier seront publiés avec le sprint 3.
+
+Exemple d'utilisation depuis un autre module :
+
+    ConsultationService consultations = ApplicationContext.getInstance().getConsultationService();
+    List<ConsultationDto> liste = consultations.listerParDossier(idDossier);
+
+### Données de test du module 3
+
+6 actes avec prix, 5 médicaments, 3 consultations (dossiers 1 à 3, médecins `dr.tazi` et `dr.benjelloun`), 2 ordonnances et 1 certificat. Ces données demandent que les tables `medecin` (module 1) et `dossiermedical` (module 2) soient créées avant celles du module 3 dans `schema.sql`.
+
+### Organisation du code du module 3
+
+```
+com.dentagest
+├── domain/        Act, Consultation, ConsultationActe, Medicament, Ordonnance, Prescription, Certificat
+├── dto/catalogue|consultation   requêtes et réponses (ActRequest, ConsultationDto, ActeRealiseRequest...)
+├── repository/api|jdbcMySql     ActRepo, ConsultationRepo, MedicamentRepo, OrdonnanceRepo, CertificatRepo
+└── service/api|impl             ActService, ConsultationService et leurs validateurs
+```
 
 ## Scénario de démonstration (Module 4 : Finances)
 
