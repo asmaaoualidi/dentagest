@@ -30,6 +30,17 @@ import com.dentagest.ui.contrellers.UtilisateurController;
 import java.sql.Connection;
 import java.sql.SQLException;
 import com.dentagest.config.DatabaseConnection;
+import com.dentagest.repository.api.ActRepo;
+import com.dentagest.repository.api.ConsultationRepo;
+import com.dentagest.repository.jdbcMySql.ActRepoImpl;
+import com.dentagest.repository.jdbcMySql.ConsultationRepoImpl;
+import com.dentagest.service.api.ActService;
+import com.dentagest.service.api.ConsultationService;
+import com.dentagest.service.impl.ActFormValidatorImpl;
+import com.dentagest.service.impl.ActServiceImpl;
+import com.dentagest.service.impl.ConsultationFormValidatorImpl;
+import com.dentagest.service.impl.ConsultationServiceImpl;
+import com.dentagest.ui.contrellers.ActController;
 
 /**
  * Assemblage des composants (couche Configuration des consignes).
@@ -55,6 +66,10 @@ public final class ApplicationContext {
     private final UtilisateurController utilisateurController;
     private final CabinetController cabinetController;
     private final PatientController patientController;
+    // Module 3 : soins (Asmaa)
+    private final ActService actService;
+    private final ConsultationService consultationService;
+    private final ActController actController;
 
     private ApplicationContext() {
         try {
@@ -84,7 +99,13 @@ public final class ApplicationContext {
         utilisateurController = new UtilisateurController(userService);
         cabinetController = new CabinetController(cabinetService);
         patientController = new PatientController(patientService);
-
+        // ---- Module 3 : soins (Asmaa) ----
+        ActRepo actRepo = new ActRepoImpl(connection);
+        ConsultationRepo consultationRepo = new ConsultationRepoImpl(connection);
+        actService = new ActServiceImpl(actRepo, new ActFormValidatorImpl(), controleAcces);
+        consultationService = new ConsultationServiceImpl(consultationRepo, actRepo,
+                new ConsultationFormValidatorImpl(), controleAcces, transactions);
+        actController = new ActController(actService);
         // Ferme la connexion quand l'application s'arrête.
         Runtime.getRuntime().addShutdownHook(new Thread(this::fermerConnexion));
     }
@@ -133,6 +154,17 @@ public final class ApplicationContext {
         return patientController;
     }
 
+    public ActService getActService() {
+        return actService;
+    }
+
+    public ConsultationService getConsultationService() {
+        return consultationService;
+    }
+
+    public ActController getActController() {
+        return actController;
+    }
     private void fermerConnexion() {
         try {
             if (connection != null && !connection.isClosed()) {
