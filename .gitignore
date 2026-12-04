@@ -37,8 +37,20 @@ build/
 
 ### Mac OS ###
 .DS_Store
-
-
-### DentaGest ###
-src/main/resources/application.properties
 .idea/
+*.iml
+target/
+out/
+
+.idea/
+*.iml
+target/
+out/
+
+### Secrets & Mots de passe ###
+.env
+*.env
+application.properties
+application.yml
+application-secret.properties
+application-secret.yml
