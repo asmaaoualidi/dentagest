@@ -94,6 +94,28 @@ public class PatientRepoImpl implements PatientRepo {
         }
     }
 
+    @Override
+    public boolean deleteById(Long id) {
+        if (id == null) {
+            return false;
+        }
+        String sql = "DELETE FROM patient WHERE id = ?";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, id);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw new RepositoryException("Erreur pendant la suppression du patient " + id, e);
+        }
+    }
+
+    @Override
+    public boolean delete(Patient element) {
+        if (element == null || element.getIdPatient() == null) {
+            return false;
+        }
+        return deleteById(element.getIdPatient());
+    }
+
     private void remplirParametres(PreparedStatement ps, Patient patient) throws SQLException {
         ps.setString(1, patient.getCin());
         ps.setString(2, patient.getNom());

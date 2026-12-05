@@ -87,6 +87,14 @@ public class CertificatRepoImpl implements CertificatRepo {
         }
     }
 
+    @Override
+    public boolean delete(Certificat element) {
+        if (element == null || element.getIdCertificat() == null) {
+            return false;
+        }
+        return deleteById(element.getIdCertificat());
+    }
+
     private void remplirParametres(PreparedStatement ps, Certificat ce) throws SQLException {
         ps.setLong(1, ce.getIdConsultation());
         ps.setDate(2, Date.valueOf(ce.getDateCertificat()));

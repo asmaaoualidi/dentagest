@@ -99,6 +99,14 @@ public class MedicamentRepoImpl implements MedicamentRepo {
         }
     }
 
+    @Override
+    public boolean delete(Medicament element) {
+        if (element == null || element.getIdMedicament() == null) {
+            return false;
+        }
+        return deleteById(element.getIdMedicament());
+    }
+
     private void remplirParametres(PreparedStatement ps, Medicament m) throws SQLException {
         ps.setString(1, m.getNom());
         ps.setString(2, m.getForme());

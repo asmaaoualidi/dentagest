@@ -82,6 +82,28 @@ public class ConsultationRepoImpl implements ConsultationRepo {
     }
 
     @Override
+    public boolean deleteById(Long id) {
+        if (id == null) {
+            return false;
+        }
+        String sql = "DELETE FROM consultation WHERE id = ?";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, id);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw new RepositoryException("Erreur pendant la suppression de la consultation " + id, e);
+        }
+    }
+
+    @Override
+    public boolean delete(Consultation element) {
+        if (element == null || element.getIdConsultation() == null) {
+            return false;
+        }
+        return deleteById(element.getIdConsultation());
+    }
+
+    @Override
     public ConsultationActe ajouterActe(ConsultationActe a) {
         String sql = "INSERT INTO consultation_acte (consultation_id, act_id, numeroDent, prixApplique) VALUES (?, ?, ?, ?)";
         try (PreparedStatement ps = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
