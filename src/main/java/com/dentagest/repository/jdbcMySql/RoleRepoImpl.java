@@ -100,6 +100,27 @@ public class RoleRepoImpl implements RoleRepo {
             throw new RepositoryException("Erreur pendant la modification du rôle", e);
         }
     }
+    @Override
+    public boolean deleteById(Long id) {
+        if (id == null) {
+            return false;
+        }
+        String sql = "DELETE FROM role WHERE id = ?";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, id);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw new RepositoryException("Erreur pendant la suppression du rôle " + id, e);
+        }
+    }
+
+    @Override
+    public boolean delete(Role element) {
+        if (element == null || element.getIdRole() == null) {
+            return false;
+        }
+        return deleteById(element.getIdRole());
+    }
 
     /** Transforme la ligne courante du ResultSet en objet Role. */
     private Role versRole(ResultSet rs) throws SQLException {

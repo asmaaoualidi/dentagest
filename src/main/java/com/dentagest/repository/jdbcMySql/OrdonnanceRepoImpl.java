@@ -87,6 +87,13 @@ public class OrdonnanceRepoImpl implements OrdonnanceRepo {
             throw new RepositoryException("Erreur pendant la suppression de l'ordonnance " + id, e);
         }
     }
+    @Override
+    public boolean delete(Ordonnance element) {
+        if (element == null || element.getIdOrdonnance() == null) {
+            return false;
+        }
+        return deleteById(element.getIdOrdonnance());
+    }
 
     @Override
     public Prescription ajouterPrescription(Prescription p) {
