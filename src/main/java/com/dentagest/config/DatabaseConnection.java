@@ -13,7 +13,7 @@ public class DatabaseConnection {
 
     static {
         try (InputStream in = DatabaseConnection.class
-                .getClassLoader().getResourceAsStream("application.properties")) {
+                .getClassLoader().getResourceAsStream("db/application.properties")) {
             if (in == null) {
                 throw new IllegalStateException("application.properties introuvable");
             }

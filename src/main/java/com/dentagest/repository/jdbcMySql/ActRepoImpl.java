@@ -99,6 +99,14 @@ public class ActRepoImpl implements ActRepo {
         }
     }
 
+    @Override
+    public boolean delete(Act element) {
+        if (element == null || element.getIdAct() == null) {
+            return false;
+        }
+        return deleteById(element.getIdAct());
+    }
+
     private List<Act> lireListe(String sql, Object... parametres) {
         List<Act> actes = new ArrayList<>();
         try (PreparedStatement ps = connection.prepareStatement(sql)) {

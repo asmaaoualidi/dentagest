@@ -83,6 +83,27 @@ public class CabinetRepoImpl implements CabinetRepo {
         }
     }
 
+    @Override
+    public boolean deleteById(Long id) {
+        if (id == null) {
+            return false;
+        }
+        String sql = "DELETE FROM cabinet WHERE id = ?";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, id);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw new RepositoryException("Erreur pendant la suppression du cabinet " + id, e);
+        }
+    }
+
+    @Override
+    public boolean delete(Cabinet element) {
+        if (element == null || element.getIdCabinet() == null) {
+            return false;
+        }
+        return deleteById(element.getIdCabinet());
+    }
     /** Les 5 premiers « ? » sont les mêmes pour INSERT et UPDATE. */
     private void remplirParametres(PreparedStatement ps, Cabinet cabinet) throws SQLException {
         ps.setString(1, cabinet.getNom());
