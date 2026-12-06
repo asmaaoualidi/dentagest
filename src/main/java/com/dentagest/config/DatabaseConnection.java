@@ -1,4 +1,4 @@
-package ma.dentagest.config;
+package com.dentagest.config;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -13,7 +13,7 @@ public class DatabaseConnection {
 
     static {
         try (InputStream in = DatabaseConnection.class
-                .getClassLoader().getResourceAsStream("application.properties")) {
+                .getClassLoader().getResourceAsStream("db/application.properties")) {
             if (in == null) {
                 throw new IllegalStateException("application.properties introuvable");
             }

@@ -159,6 +159,28 @@ public class UserRepoImpl implements UserRepo {
         }
     }
 
+    @Override
+    public boolean deleteById(Long id) {
+        if (id == null) {
+            return false;
+        }
+        String sql = "DELETE FROM `user` WHERE id = ?";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, id);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw new RepositoryException("Erreur pendant la suppression du compte " + id, e);
+        }
+    }
+
+    @Override
+    public boolean delete(User element) {
+        if (element == null || element.getIdUser() == null) {
+            return false;
+        }
+        return deleteById(element.getIdUser());
+    }
+
     /** Exécute une requête SELECT avec ses paramètres (dans l'ordre des « ? ») et transforme chaque ligne. */
     private List<User> lireListe(String sql, Object... parametres) {
         List<User> users = new ArrayList<>();

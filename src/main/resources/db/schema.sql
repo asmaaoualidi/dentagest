@@ -19,6 +19,13 @@ USE dentagest;
 -- -----------------------------------------------------------------------------
 -- Suppression des tables (les autres modules ajoutent leurs DROP ICI, au-dessus)
 -- -----------------------------------------------------------------------------
+DROP TABLE IF EXISTS certificat;
+DROP TABLE IF EXISTS prescription;
+DROP TABLE IF EXISTS ordonnance;
+DROP TABLE IF EXISTS consultation_acte;
+DROP TABLE IF EXISTS consultation;
+DROP TABLE IF EXISTS medicament;
+DROP TABLE IF EXISTS act;
 DROP TABLE IF EXISTS medecin;
 DROP TABLE IF EXISTS `user`;
 DROP TABLE IF EXISTS role;
@@ -169,6 +176,213 @@ INSERT INTO patient (cin, nom, prenom, dateNaissance, sexe, telephone, adresse) 
 -- MODULE 3 : Soins (Asmaa Oualidi)
 -- =============================================================================
 
+-- Catalogue des actes (BF-18) : prix de base strictement positif (CA-18).
+CREATE TABLE act (
+                     id        BIGINT        NOT NULL AUTO_INCREMENT,
+                     nom       VARCHAR(100)  NOT NULL,
+                     prixBase  DECIMAL(10,2) NOT NULL,
+                     CONSTRAINT pk_act PRIMARY KEY (id),
+                     CONSTRAINT uk_act_nom UNIQUE (nom),
+                     CONSTRAINT chk_act_prix CHECK (prixBase > 0)
+);
+
+-- Catalogue des medicaments (BF-21).
+CREATE TABLE medicament (
+                            id     BIGINT       NOT NULL AUTO_INCREMENT,
+                            nom    VARCHAR(100) NOT NULL,
+                            forme  VARCHAR(50),
+                            dosage VARCHAR(50),
+                            CONSTRAINT pk_medicament PRIMARY KEY (id),
+                            CONSTRAINT uk_medicament_nom UNIQUE (nom)
+);
+
+-- Consultation (BF-15). total = somme des prix appliques (BF-17).
+CREATE TABLE consultation (
+                              id               BIGINT        NOT NULL AUTO_INCREMENT,
+                              dossier_id       BIGINT        NOT NULL,
+                              medecin_id       BIGINT        NOT NULL,
+                              dateConsultation DATE          NOT NULL,
+                              diagnostic       VARCHAR(500),
+                              remarque         VARCHAR(500),
+                              total            DECIMAL(10,2) NOT NULL DEFAULT 0,
+                              CONSTRAINT pk_consultation PRIMARY KEY (id),
+                              CONSTRAINT chk_consultation_total CHECK (total >= 0),
+                              CONSTRAINT fk_consultation_dossier FOREIGN KEY (dossier_id) REFERENCES dossiermedical (id),
+                              CONSTRAINT fk_consultation_medecin FOREIGN KEY (medecin_id) REFERENCES medecin (id)
+);
+CREATE INDEX idx_consultation_dossier ON consultation (dossier_id, dateConsultation);
+
+-- Actes realises (BF-16). numeroDent facultatif ; prixApplique conserve meme si le catalogue change (CA-16).
+CREATE TABLE consultation_acte (
+                                   id              BIGINT        NOT NULL AUTO_INCREMENT,
+                                   consultation_id BIGINT        NOT NULL,
+                                   act_id          BIGINT        NOT NULL,
+                                   numeroDent      VARCHAR(5),
+                                   prixApplique    DECIMAL(10,2) NOT NULL,
+                                   CONSTRAINT pk_consultation_acte PRIMARY KEY (id),
+                                   CONSTRAINT chk_consultation_acte_prix CHECK (prixApplique >= 0),
+                                   CONSTRAINT fk_ca_consultation FOREIGN KEY (consultation_id) REFERENCES consultation (id) ON DELETE CASCADE,
+                                   CONSTRAINT fk_ca_act FOREIGN KEY (act_id) REFERENCES act (id)
+);
+
+-- Ordonnance (BF-19).
+CREATE TABLE ordonnance (
+                            id              BIGINT NOT NULL AUTO_INCREMENT,
+                            consultation_id BIGINT NOT NULL,
+                            dateOrdonnance  DATE   NOT NULL,
+                            CONSTRAINT pk_ordonnance PRIMARY KEY (id),
+                            CONSTRAINT fk_ordonnance_consultation FOREIGN KEY (consultation_id) REFERENCES consultation (id) ON DELETE CASCADE
+);
+
+-- Prescription (BF-20) : quantite strictement positive (CA-20).
+-- Pas de ON DELETE CASCADE vers medicament : un medicament utilise ne se supprime pas (RG-12).
+CREATE TABLE prescription (
+                              id            BIGINT       NOT NULL AUTO_INCREMENT,
+                              ordonnance_id BIGINT       NOT NULL,
+                              medicament_id BIGINT       NOT NULL,
+                              quantite      INT          NOT NULL,
+                              posologie     VARCHAR(200),
+                              CONSTRAINT pk_prescription PRIMARY KEY (id),
+                              CONSTRAINT chk_prescription_quantite CHECK (quantite > 0),
+                              CONSTRAINT fk_prescription_ordonnance FOREIGN KEY (ordonnance_id) REFERENCES ordonnance (id) ON DELETE CASCADE,
+                              CONSTRAINT fk_prescription_medicament FOREIGN KEY (medicament_id) REFERENCES medicament (id)
+);
+
+-- Certificat (BF-22) : duree de repos jamais negative (CA-22).
+CREATE TABLE certificat (
+                            id              BIGINT       NOT NULL AUTO_INCREMENT,
+                            consultation_id BIGINT       NOT NULL,
+                            dateCertificat  DATE         NOT NULL,
+                            dureeRepos      INT          NOT NULL DEFAULT 0,
+                            contenu         VARCHAR(500),
+                            CONSTRAINT pk_certificat PRIMARY KEY (id),
+                            CONSTRAINT chk_certificat_repos CHECK (dureeRepos >= 0),
+                            CONSTRAINT fk_certificat_consultation FOREIGN KEY (consultation_id) REFERENCES consultation (id) ON DELETE CASCADE
+);
+
+-- ---------- Donnees de test du module 3 ----------
+INSERT INTO act (id, nom, prixBase) VALUES
+                                        (1, 'Détartrage',          300.00),
+                                        (2, 'Extraction simple',   500.00),
+                                        (3, 'Plombage',            400.00),
+                                        (4, 'Dévitalisation',      800.00),
+                                        (5, 'Couronne céramique', 2500.00),
+                                        (6, 'Blanchiment',        1500.00);
+
+INSERT INTO medicament (id, nom, forme, dosage) VALUES
+                                                    (1, 'Amoxicilline',                 'Gélule',   '500 mg'),
+                                                    (2, 'Paracétamol',                  'Comprimé', '1 g'),
+                                                    (3, 'Ibuprofène',                   'Comprimé', '400 mg'),
+                                                    (4, 'Métronidazole',                'Comprimé', '500 mg'),
+                                                    (5, 'Bain de bouche chlorhexidine', 'Solution', '0,12 %');
+
+-- Consultations fictives : dossiers 1 a 3 (Mohamed) et medecins 2 et 3 (Sara).
+INSERT INTO consultation (id, dossier_id, medecin_id, dateConsultation, diagnostic, remarque, total) VALUES
+                                                                                                         (1, 1, 2, '2026-11-10', 'Carie molaire',            'Contrôle dans 6 mois', 800.00),
+                                                                                                         (2, 2, 2, '2026-11-12', 'Tartre important',         NULL,                   300.00),
+                                                                                                         (3, 3, 3, '2026-11-15', 'Dent de sagesse incluse',  'Repos conseillé',      500.00);
+
+INSERT INTO consultation_acte (consultation_id, act_id, numeroDent, prixApplique) VALUES
+                                                                                      (1, 1, NULL, 300.00),
+                                                                                      (1, 2, '38', 500.00),   -- 300 + 500 = 800 MAD
+                                                                                      (2, 1, NULL, 300.00),
+                                                                                      (3, 2, '48', 500.00);
+
+INSERT INTO ordonnance (id, consultation_id, dateOrdonnance) VALUES
+                                                                 (1, 1, '2026-11-10'),
+                                                                 (2, 3, '2026-11-15');
+
+INSERT INTO prescription (ordonnance_id, medicament_id, quantite, posologie) VALUES
+                                                                                 (1, 1, 2, '1 gélule 3 fois par jour pendant 7 jours'),
+                                                                                 (1, 2, 1, '1 comprime si douleur'),
+                                                                                 (2, 3, 2, '1 comprime matin et soir');
+
+INSERT INTO certificat (consultation_id, dateCertificat, dureeRepos, contenu) VALUES
+    (3, '2026-11-15', 2, 'Repos de 2 jours après extraction');
 -- =============================================================================
 -- MODULE 4 : Finances (Maryam Khalfaoui)
 -- =============================================================================
+-- =====================================================================
+-- DentaGest V1.0 - Module 4 : Finances (Maryam Khalfaoui)
+-- Script de creation des tables du Module 4.
+-- Prerequis : MySQL 8.0.16+ (CHECK). Les tables Cabinet, DossierMedical et
+--             Consultation (Modules 1 a 3) doivent exister AVANT ce script.
+-- Utilisation : 1) CREATE DATABASE dentagest;  2) USE dentagest;
+--               3) tables des Modules 1 a 3  4) ce script  5) donnees_test.sql
+-- Valeurs proposees (a valider avec l'encadrant, PV-03) :
+--   Facture   : NON_PAYEE | PARTIELLEMENT_PAYEE | PAYEE | ANNULEE
+--   Situation : SOLDEE | EN_COURS
+--   Mode de paiement : ESPECES | CARTE | CHEQUE | VIREMENT
+-- =====================================================================
+
+CREATE TABLE IF NOT EXISTS Caisse (
+                                      id            INT AUTO_INCREMENT PRIMARY KEY,
+                                      solde         DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    dateOuverture DATE          NOT NULL,
+    statut        VARCHAR(20)   NOT NULL DEFAULT 'OUVERTE',
+    cabinet_id    INT           NOT NULL,
+    CONSTRAINT uq_caisse_cabinet UNIQUE (cabinet_id),
+    CONSTRAINT fk_caisse_cabinet FOREIGN KEY (cabinet_id) REFERENCES Cabinet(id)
+    ) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS SituationFinanciere (
+                                                   id           INT AUTO_INCREMENT PRIMARY KEY,
+                                                   montantTotal DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    montantPaye  DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    credit       DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    statut       VARCHAR(20)   NOT NULL DEFAULT 'SOLDEE',
+    dossier_id   INT           NOT NULL,
+    CONSTRAINT uq_situation_dossier UNIQUE (dossier_id),
+    CONSTRAINT fk_situation_dossier FOREIGN KEY (dossier_id) REFERENCES DossierMedical(id)
+    ) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS Facture (
+                                       id              INT AUTO_INCREMENT PRIMARY KEY,
+                                       numero          VARCHAR(30)   NOT NULL,
+    dateFacture     DATE          NOT NULL,
+    montant         DECIMAL(10,2) NOT NULL,
+    statut          VARCHAR(20)   NOT NULL DEFAULT 'NON_PAYEE',
+    situation_id    INT           NOT NULL,
+    consultation_id INT           NOT NULL,
+    CONSTRAINT uq_facture_numero       UNIQUE (numero),
+    CONSTRAINT uq_facture_consultation UNIQUE (consultation_id),   -- RG-06 : une facture max
+    CONSTRAINT ck_facture_montant      CHECK (montant > 0),
+    CONSTRAINT fk_facture_situation    FOREIGN KEY (situation_id)    REFERENCES SituationFinanciere(id),
+    CONSTRAINT fk_facture_consultation FOREIGN KEY (consultation_id) REFERENCES Consultation(id)
+    ) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS Paiement (
+                                        id           INT AUTO_INCREMENT PRIMARY KEY,
+                                        datePaiement DATETIME      NOT NULL,
+                                        montant      DECIMAL(10,2) NOT NULL,
+    modePaiement VARCHAR(30)   NOT NULL,
+    facture_id   INT           NOT NULL,
+    caisse_id    INT           NOT NULL,
+    CONSTRAINT ck_paiement_montant CHECK (montant > 0),
+    CONSTRAINT fk_paiement_facture FOREIGN KEY (facture_id) REFERENCES Facture(id),
+    CONSTRAINT fk_paiement_caisse  FOREIGN KEY (caisse_id)  REFERENCES Caisse(id)
+    ) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS Charge (
+                                      id           INT AUTO_INCREMENT PRIMARY KEY,
+                                      nom          VARCHAR(100)  NOT NULL,
+    type         VARCHAR(50)   NOT NULL,
+    montantPrevu DECIMAL(10,2) NOT NULL,
+    periodicite  VARCHAR(30)   NOT NULL,
+    cabinet_id   INT           NOT NULL,
+    CONSTRAINT ck_charge_montant CHECK (montantPrevu > 0),
+    CONSTRAINT fk_charge_cabinet FOREIGN KEY (cabinet_id) REFERENCES Cabinet(id)
+    ) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS Depense (
+                                       id           INT AUTO_INCREMENT PRIMARY KEY,
+                                       dateDepense  DATE          NOT NULL,
+                                       montant      DECIMAL(10,2) NOT NULL,
+    description  VARCHAR(200),
+    modePaiement VARCHAR(30)   NOT NULL,
+    charge_id    INT           NOT NULL,                           -- RG-10 : toujours une charge
+    caisse_id    INT           NOT NULL,
+    CONSTRAINT ck_depense_montant CHECK (montant > 0),
+    CONSTRAINT fk_depense_charge  FOREIGN KEY (charge_id) REFERENCES Charge(id),
+    CONSTRAINT fk_depense_caisse  FOREIGN KEY (caisse_id) REFERENCES Caisse(id)
+    ) ENGINE=InnoDB;

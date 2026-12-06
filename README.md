@@ -60,3 +60,46 @@ com.dentagest
 ├── service/api|impl|transaction services, validateurs, hachage, transactions
 └── ui/                          contrôleurs, thème de la charte, écrans Swing
 ```
+## Module 3 — Soins : consultations, ordonnances, certificats (Asmaa Oualidi)
+
+Besoins couverts : BF-15 à BF-18 (consultations, actes, total, catalogue des actes). Prévus aux sprints suivants : BF-19 à BF-22 (ordonnances, prescriptions, catalogue des médicaments, certificats) et BF-23 (PDF des ordonnances et certificats).
+
+- **Catalogue des actes** : `ActService` (l'administrateur gère, le médecin consulte). Le prix de base est strictement positif (CA-18). Un acte déjà utilisé dans une consultation ne peut pas être supprimé.
+- **Consultations** : `ConsultationService` (le médecin gère). Chaque consultation est liée à un dossier médical et à un médecin.
+- **Actes réalisés** : un acte s'ajoute avec une dent facultative (numérotation à deux chiffres, par exemple 38). Le prix appliqué est conservé : si le prix du catalogue change plus tard, les anciennes consultations gardent leur prix (CA-16).
+- **Total automatique** (BF-17) : le total est recalculé à chaque ajout ou retrait d'acte, dans la même transaction. Exemple des données de test : 300 + 500 = 800 MAD.
+- **Pour le dossier médical complet** (BF-10) : `ConsultationService.listerParDossier(idDossier)`. Les ordonnances et les certificats par dossier seront publiés avec le sprint 3.
+
+Exemple d'utilisation depuis un autre module :
+
+    ConsultationService consultations = ApplicationContext.getInstance().getConsultationService();
+    List<ConsultationDto> liste = consultations.listerParDossier(idDossier);
+
+### Données de test du module 3
+
+6 actes avec prix, 5 médicaments, 3 consultations (dossiers 1 à 3, médecins `dr.tazi` et `dr.benjelloun`), 2 ordonnances et 1 certificat. Ces données demandent que les tables `medecin` (module 1) et `dossiermedical` (module 2) soient créées avant celles du module 3 dans `schema.sql`.
+
+### Organisation du code du module 3
+
+```
+com.dentagest
+├── domain/        Act, Consultation, ConsultationActe, Medicament, Ordonnance, Prescription, Certificat
+├── dto/catalogue|consultation   requêtes et réponses (ActRequest, ConsultationDto, ActeRealiseRequest...)
+├── repository/api|jdbcMySql     ActRepo, ConsultationRepo, MedicamentRepo, OrdonnanceRepo, CertificatRepo
+└── service/api|impl             ActService, ConsultationService et leurs validateurs
+```
+
+## Scénario de démonstration (Module 4 : Finances)
+
+1. Choisir le rôle Secrétaire : établir la facture de la consultation 1 (800 MAD).
+2. Enregistrer un paiement de 400 MAD : le reste passe à 400 MAD.
+3. Tenter un paiement de 500 MAD : il est refusé (dépasse le reste).
+4. Enregistrer un second paiement de 400 MAD : la facture est payée.
+5. Choisir le rôle Administrateur : créer la charge Loyer (3 500 MAD) et enregistrer la dépense.
+6. Ouvrir la Caisse : entrées 800 MAD, sorties 3 500 MAD, solde -2 700 MAD.
+
+## Structure du code
+
+com.dentagest.ui (écrans Swing et contrôleurs), service (règles de gestion et droits),
+repository (DAO JDBC), domain, dto, config, util, exceptions.
+Aucune requête SQL en dehors du package repository.
