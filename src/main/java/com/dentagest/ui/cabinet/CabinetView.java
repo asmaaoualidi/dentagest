@@ -106,9 +106,6 @@ public class CabinetView extends JPanel {
         haut.add(apercu, BorderLayout.NORTH);
         carte.add(haut, BorderLayout.CENTER);
 
-        JLabel note = Theme.sousTitre("<html>Utilisé par les PDF des factures (Maryam), ordonnances et "
-                + "certificats (Asmaa).</html>");
-        carte.add(note, BorderLayout.SOUTH);
         return carte;
     }
 
