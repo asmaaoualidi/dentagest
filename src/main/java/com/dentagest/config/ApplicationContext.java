@@ -6,6 +6,9 @@ import com.dentagest.repository.api.CaisseRepo;
 import com.dentagest.repository.api.ChargeRepo;
 import com.dentagest.repository.api.ConsultationLectureRepo;
 import com.dentagest.repository.api.ConsultationRepo;
+import com.dentagest.repository.api.CertificatRepo;
+import com.dentagest.repository.api.MedicamentRepo;
+import com.dentagest.repository.api.OrdonnanceRepo;
 import com.dentagest.repository.api.DepenseRepo;
 import com.dentagest.repository.api.FactureRepo;
 import com.dentagest.repository.api.MedecinRepo;
@@ -20,6 +23,9 @@ import com.dentagest.repository.jdbcMySql.CaisseRepoImpl;
 import com.dentagest.repository.jdbcMySql.ChargeRepoImpl;
 import com.dentagest.repository.jdbcMySql.ConsultationLectureRepoImpl;
 import com.dentagest.repository.jdbcMySql.ConsultationRepoImpl;
+import com.dentagest.repository.jdbcMySql.CertificatRepoImpl;
+import com.dentagest.repository.jdbcMySql.MedicamentRepoImpl;
+import com.dentagest.repository.jdbcMySql.OrdonnanceRepoImpl;
 import com.dentagest.repository.jdbcMySql.DepenseRepoImpl;
 import com.dentagest.repository.jdbcMySql.FactureRepoImpl;
 import com.dentagest.repository.jdbcMySql.MedecinRepoImpl;
@@ -35,6 +41,11 @@ import com.dentagest.service.api.CabinetService;
 import com.dentagest.service.api.CaisseService;
 import com.dentagest.service.api.ChargeService;
 import com.dentagest.service.api.ConsultationService;
+import com.dentagest.service.api.CertificatService;
+import com.dentagest.service.api.DossierLookup;
+import com.dentagest.service.api.MedicamentService;
+import com.dentagest.service.api.OrdonnanceService;
+import com.dentagest.service.api.SoinsLectureService;
 import com.dentagest.service.api.DepenseService;
 import com.dentagest.service.api.FactureService;
 import com.dentagest.service.api.PaiementService;
@@ -50,6 +61,13 @@ import com.dentagest.service.impl.CaisseServiceImpl;
 import com.dentagest.service.impl.ChargeServiceImpl;
 import com.dentagest.service.impl.ConsultationFormValidatorImpl;
 import com.dentagest.service.impl.ConsultationServiceImpl;
+import com.dentagest.service.impl.CertificatFormValidatorImpl;
+import com.dentagest.service.impl.CertificatServiceImpl;
+import com.dentagest.service.impl.MedicamentFormValidatorImpl;
+import com.dentagest.service.impl.MedicamentServiceImpl;
+import com.dentagest.service.impl.OrdonnanceFormValidatorImpl;
+import com.dentagest.service.impl.OrdonnanceServiceImpl;
+import com.dentagest.service.impl.SoinsLectureServiceImpl;
 import com.dentagest.service.impl.DepenseServiceImpl;
 import com.dentagest.service.impl.FactureServiceImpl;
 import com.dentagest.service.impl.PaiementServiceImpl;
@@ -61,6 +79,11 @@ import com.dentagest.service.impl.UserFormValidatorImpl;
 import com.dentagest.service.impl.UserServiceImpl;
 import com.dentagest.service.transaction.JdbcTransactionManager;
 import com.dentagest.ui.contrellers.ActController;
+import com.dentagest.pdf.DocumentsPdfService;
+import com.dentagest.ui.contrellers.CertificatController;
+import com.dentagest.ui.contrellers.ConsultationController;
+import com.dentagest.ui.contrellers.MedicamentController;
+import com.dentagest.ui.contrellers.OrdonnanceController;
 import com.dentagest.ui.contrellers.CabinetController;
 import com.dentagest.ui.contrellers.PatientController;
 import com.dentagest.ui.contrellers.UtilisateurController;
@@ -97,7 +120,17 @@ public final class ApplicationContext {
     private final ActService actService;
     private final ConsultationService consultationService;
     private final ActController actController;
-
+    private final ConsultationController consultationController;
+    private final MedicamentService medicamentService;
+    private final OrdonnanceService ordonnanceService;
+    private final CertificatService certificatService;
+    private final SoinsLectureService soinsLectureService;
+    private final DocumentsPdfService documentsPdfService;
+    private final MedicamentController medicamentController;
+    private final OrdonnanceController ordonnanceController;
+    private final CertificatController certificatController;
+    /** Provisoire : à remplacer par le service de Mohamed quand sa table dossiermedical est publiée. */
+    private final DossierLookup dossierLookup;
     // Module 4 : finances (Maryam)
     private final FactureService factureService;
     private final PaiementService paiementService;
@@ -142,6 +175,24 @@ public final class ApplicationContext {
         consultationService = new ConsultationServiceImpl(consultationRepo, actRepo,
                 new ConsultationFormValidatorImpl(), controleAcces, transactions);
         actController = new ActController(actService);
+        consultationController = new ConsultationController(consultationService);
+
+        // Sprint 3 : médicaments, ordonnances, certificats, PDF, lecture pour le dossier médical
+        MedicamentRepo medicamentRepo = new MedicamentRepoImpl(connection);
+        OrdonnanceRepo ordonnanceRepo = new OrdonnanceRepoImpl(connection);
+        CertificatRepo certificatRepo = new CertificatRepoImpl(connection);
+        medicamentService = new MedicamentServiceImpl(medicamentRepo, new MedicamentFormValidatorImpl(),
+                controleAcces);
+        ordonnanceService = new OrdonnanceServiceImpl(ordonnanceRepo, medicamentRepo, consultationRepo,
+                new OrdonnanceFormValidatorImpl(), controleAcces, transactions);
+        certificatService = new CertificatServiceImpl(certificatRepo, consultationRepo,
+                new CertificatFormValidatorImpl(), controleAcces);
+        soinsLectureService = new SoinsLectureServiceImpl(ordonnanceRepo, certificatRepo, controleAcces);
+        documentsPdfService = new DocumentsPdfService(cabinetService, controleAcces);
+        medicamentController = new MedicamentController(medicamentService);
+        ordonnanceController = new OrdonnanceController(ordonnanceService, documentsPdfService);
+        certificatController = new CertificatController(certificatService, documentsPdfService);
+        dossierLookup = idPatient -> idPatient;
 
         // ---- Module 4 : finances (Maryam) ----
         // Ses repositories gardent leurs constructeurs sans paramètre, comme dans sa version.
@@ -227,6 +278,46 @@ public final class ApplicationContext {
         return actController;
     }
 
+    public ConsultationController getConsultationController() {
+        return consultationController;
+    }
+
+    public MedicamentService getMedicamentService() {
+        return medicamentService;
+    }
+
+    public OrdonnanceService getOrdonnanceService() {
+        return ordonnanceService;
+    }
+
+    public CertificatService getCertificatService() {
+        return certificatService;
+    }
+
+    /** Pour Mohamed (dossier médical complet, BF-10) : ordonnances et certificats par dossier. */
+    public SoinsLectureService getSoinsLectureService() {
+        return soinsLectureService;
+    }
+
+    public DocumentsPdfService getDocumentsPdfService() {
+        return documentsPdfService;
+    }
+
+    public MedicamentController getMedicamentController() {
+        return medicamentController;
+    }
+
+    public OrdonnanceController getOrdonnanceController() {
+        return ordonnanceController;
+    }
+
+    public CertificatController getCertificatController() {
+        return certificatController;
+    }
+
+    public DossierLookup getDossierLookup() {
+        return dossierLookup;
+    }
     // ---- Module 4 : finances (Maryam) ----
     // Noms d'accesseurs de sa version, conservés pour que ses écrans compilent sans changement.
 
