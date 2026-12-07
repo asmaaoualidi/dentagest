@@ -1,6 +1,7 @@
 package com.dentagest.ui.contrellers;
 
 import com.dentagest.domain.StatutCompte;
+import com.dentagest.dto.cabinet.CabinetDto;
 import com.dentagest.dto.utilisateur.RoleDto;
 import com.dentagest.dto.utilisateur.UserCreateRequest;
 import com.dentagest.dto.utilisateur.UserDto;
@@ -36,6 +37,14 @@ public class UtilisateurController {
     public Resultat<List<RoleDto>> listerRoles() {
         try {
             return Resultat.ok(userService.listerRoles(), null);
+        } catch (ServiceException | RepositoryException e) {
+            return Resultat.echec(e.getMessage());
+        }
+    }
+
+    public Resultat<List<CabinetDto>> listerCabinets() {
+        try {
+            return Resultat.ok(userService.listerCabinets(), null);
         } catch (ServiceException | RepositoryException e) {
             return Resultat.echec(e.getMessage());
         }
@@ -93,6 +102,7 @@ public class UtilisateurController {
 
     /** Ouvre la session simulée du compte choisi. */
     public void ouvrirSession(UserDto compte) {
-        UtilisateurCourant.ouvrirSession(compte.idUser(), compte.login(), compte.nomComplet(), compte.role());
+        UtilisateurCourant.ouvrirSession(compte.idUser(), compte.login(), compte.nomComplet(), compte.role(),
+                compte.idCabinet());
     }
 }

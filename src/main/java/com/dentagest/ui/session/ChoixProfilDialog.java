@@ -149,7 +149,8 @@ public class ChoixProfilDialog extends JDialog {
             String role = compte.role() == TypeRole.MEDECIN
                     ? "Médecin • " + compte.specialite()
                     : compte.role().getLibelle();
-            JLabel detail = new JLabel(role + "  —  " + compte.login());
+            String cabinet = compte.nomCabinet() == null ? "" : "  —  " + compte.nomCabinet();
+            JLabel detail = new JLabel(role + "  —  " + compte.login() + cabinet);
             detail.setFont(Theme.police(Font.PLAIN, 12));
             detail.setForeground(Theme.BLEU);
             ligne.add(nom);

@@ -18,20 +18,30 @@ Java, Maven, Swing, JDBC, MySQL 8. Architecture en couches : domain, dto, reposi
    ```
 4. Dans IntelliJ : recharger le projet Maven, puis lancer la classe principale du module voulu.
 
-## Module 1 — Utilisateurs, cabinet et patients (Sara Moudnib)
+## Module 1 — Utilisateurs, cabinets, patients et antécédents (Sara Moudnib)
 
-Besoins couverts : BF-02 à BF-07 (BF-08 prévu au sprint 3 avec le module 2).
+Besoins couverts : BF-02 à BF-07 et BF-11 (antécédents). BF-08 (dossier créé avec le patient) est prévu en fin de projet,
+avec le dossier médical.
+
+Changements après les remarques du professeur (06/12/2026) :
+- **Administrateur** : seulement les utilisateurs et les cabinets. Les catalogues et les charges passent au médecin,
+  la caisse à la secrétaire (voir `securite/Droit.java`).
+- **Plusieurs cabinets** : écran « Cabinets » (liste, ajout, modification, ICE unique) ; chaque utilisateur est
+  rattaché à un cabinet. L'en-tête des PDF est celui du cabinet de l'utilisateur connecté.
+- **Antécédents (BF-11)** : liste de référence (écran « Antécédents » du médecin) et antécédents de chaque patient
+  (bouton « Antécédents » de l'écran Patients). Tables `antecedent` et `patient_antecedent`.
 
 - **Lancement isolé** : `com.dentagest.Module1App`.
 - **Session simulée** : l'authentification (BF-01) est hors du plan. Au démarrage, on choisit un compte actif ;
-  `UtilisateurCourant` garde son login et son rôle.
-- **Contrôle des droits** : `com.dentagest.securite` contient la matrice du cahier des charges (`Droit`)
+  `UtilisateurCourant` garde son login, son rôle et son cabinet.
+- **Contrôle des droits** : `com.dentagest.securite` contient la matrice des droits (`Droit`)
   et l'interface `ControleAcces`, à utiliser au début de chaque méthode de service :
   ```java
   controleAcces.verifierGestion(Droit.FACTURES);
   ```
-- **En-tête des PDF** (BF-06) : `CabinetService.getEnTeteDocuments()`.
+- **En-tête des PDF** (BF-06) : `CabinetService.getEnTeteDocuments()` (cabinet de l'utilisateur connecté).
 - **Médecins pour le médecin traitant** (BF-09) : `UserService.listerMedecinsActifs()`.
+- **Antécédents d'un patient** (pour le dossier médical) : `AntecedentService.listerDuPatient(idPatient)`.
 - **Tester un module seul** sans écran de choix : `UtilisateurCourant.simuler("login", TypeRole.SECRETAIRE);`
 
 ### Comptes de démonstration
@@ -43,6 +53,7 @@ Besoins couverts : BF-02 à BF-07 (BF-08 prévu au sprint 3 avec le module 2).
 | Médecin | dr.benjelloun | Medecin@2026 | Actif |
 | Secrétaire | n.idrissi | Secretaire@2026 | Actif |
 | Secrétaire | h.mansouri | Secretaire@2026 | Désactivé |
+| Secrétaire (cabinet de Salé) | r.chami | Secretaire@2026 | Actif |
 
 Les mots de passe sont stockés hachés (PBKDF2), jamais en clair.
 
@@ -52,8 +63,8 @@ Les mots de passe sont stockés hachés (PBKDF2), jamais en clair.
 com.dentagest
 ├── Module1App.java              lancement du module seul
 ├── config/ApplicationContext    assemblage des repositories, services, contrôleurs
-├── domain/                      Cabinet, Role, User, Medecin, Patient + énumérations
-├── dto/utilisateur|cabinet|patient   requêtes et réponses entre couches
+├── domain/                      Cabinet, Role, User, Medecin, Patient, Antecedent + énumérations
+├── dto/utilisateur|cabinet|patient|antecedent   requêtes et réponses entre couches
 ├── exceptions/                  ServiceException, ValidationException, AccesRefuseException, RepositoryException
 ├── repository/api|jdbcMySql     contrats et implémentations JDBC
 ├── securite/                    Droit, NiveauAcces, UtilisateurCourant, ControleAcces

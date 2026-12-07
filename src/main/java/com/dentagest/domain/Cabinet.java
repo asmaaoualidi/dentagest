@@ -5,9 +5,9 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * Informations du cabinet dentaire (BF-05).
- * La version 1.0 ne gère qu'un seul cabinet.
- * Ces informations servent aussi d'en-tête aux documents PDF (BF-06).
+ * Informations d'un cabinet dentaire (BF-05).
+ * Remarque du professeur : l'application peut gérer plusieurs cabinets.
+ * Chaque utilisateur travaille dans un cabinet ; ses informations servent d'en-tête aux PDF (BF-06).
  */
 @Data @NoArgsConstructor @AllArgsConstructor
 public class Cabinet {

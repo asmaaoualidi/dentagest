@@ -1,6 +1,7 @@
 package com.dentagest.ui.utilisateur;
 
 import com.dentagest.domain.TypeRole;
+import com.dentagest.dto.cabinet.CabinetDto;
 import com.dentagest.dto.utilisateur.RoleDto;
 import com.dentagest.dto.utilisateur.UserCreateRequest;
 import com.dentagest.dto.utilisateur.UserDto;
@@ -44,6 +45,7 @@ public class UtilisateurFormDialog extends JDialog {
     private final JPasswordField motDePasse = Theme.champMotDePasse();
     private final JTextField telephone = Theme.champ();
     private final JComboBox<RoleDto> role = new JComboBox<>();
+    private final JComboBox<CabinetDto> cabinet = new JComboBox<>();
     private final JTextField specialite = Theme.champ();
     private final JTextField numeroOrdre = Theme.champ();
 
@@ -66,6 +68,7 @@ public class UtilisateurFormDialog extends JDialog {
         contenu.add(titres, BorderLayout.NORTH);
 
         Theme.styliserListe(role);
+        Theme.styliserListe(cabinet);
         formulaire.ajouter("nom", "Nom", true, nom);
         formulaire.ajouter("prenom", "Prénom", true, prenom);
         formulaire.ajouter("login", "Login", true, login);
@@ -73,6 +76,7 @@ public class UtilisateurFormDialog extends JDialog {
                 compte == null, motDePasse);
         formulaire.ajouter("telephone", "Téléphone", false, telephone);
         formulaire.ajouter("role", "Rôle", true, role);
+        formulaire.ajouter("cabinet", "Cabinet", true, cabinet);
         formulaire.ajouter("specialite", "Spécialité", true, specialite);
         formulaire.ajouter("numeroOrdre", "N° d'ordre", true, numeroOrdre);
         contenu.add(formulaire, BorderLayout.CENTER);
@@ -94,6 +98,7 @@ public class UtilisateurFormDialog extends JDialog {
         setContentPane(contenu);
         getRootPane().setDefaultButton(enregistrer);
         chargerRoles();
+        chargerCabinets();
         remplir();
         role.addActionListener(e -> afficherChampsMedecin());
         afficherChampsMedecin();
@@ -118,9 +123,22 @@ public class UtilisateurFormDialog extends JDialog {
         }
     }
 
+    private void chargerCabinets() {
+        Resultat<List<CabinetDto>> resultat = controller.listerCabinets();
+        if (!resultat.succes()) {
+            Messages.erreur(this, resultat.message());
+            return;
+        }
+        for (CabinetDto c : resultat.valeur()) {
+            cabinet.addItem(c);
+        }
+    }
+
     private void remplir() {
         if (compte == null) {
             role.setSelectedIndex(-1);
+            // S'il n'y a qu'un cabinet, il est choisi d'office.
+            cabinet.setSelectedIndex(cabinet.getItemCount() == 1 ? 0 : -1);
             return;
         }
         nom.setText(compte.nom());
@@ -132,6 +150,12 @@ public class UtilisateurFormDialog extends JDialog {
         for (int i = 0; i < role.getItemCount(); i++) {
             if (role.getItemAt(i).idRole().equals(compte.idRole())) {
                 role.setSelectedIndex(i);
+            }
+        }
+        cabinet.setSelectedIndex(-1);
+        for (int i = 0; i < cabinet.getItemCount(); i++) {
+            if (cabinet.getItemAt(i).idCabinet().equals(compte.idCabinet())) {
+                cabinet.setSelectedIndex(i);
             }
         }
     }
@@ -147,15 +171,18 @@ public class UtilisateurFormDialog extends JDialog {
     private void enregistrer() {
         RoleDto choisi = (RoleDto) role.getSelectedItem();
         Long idRole = choisi == null ? null : choisi.idRole();
+        CabinetDto cabinetChoisi = (CabinetDto) cabinet.getSelectedItem();
+        Long idCabinet = cabinetChoisi == null ? null : cabinetChoisi.idCabinet();
         String mdp = new String(motDePasse.getPassword());
 
         Resultat<UserDto> resultat;
         if (compte == null) {
             resultat = controller.creer(new UserCreateRequest(nom.getText(), prenom.getText(), login.getText(),
-                    mdp, telephone.getText(), idRole, specialite.getText(), numeroOrdre.getText()));
+                    mdp, telephone.getText(), idRole, idCabinet, specialite.getText(), numeroOrdre.getText()));
         } else {
             resultat = controller.modifier(new UserUpdateRequest(compte.idUser(), nom.getText(), prenom.getText(),
-                    login.getText(), mdp, telephone.getText(), idRole, specialite.getText(), numeroOrdre.getText()));
+                    login.getText(), mdp, telephone.getText(), idRole, idCabinet, specialite.getText(),
+                    numeroOrdre.getText()));
         }
 
         formulaire.afficherErreurs(resultat.erreurs());

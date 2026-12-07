@@ -5,12 +5,15 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
+import com.dentagest.domain.CategorieAntecedent;
 import com.dentagest.domain.Sexe;
 import com.dentagest.domain.TypeRole;
+import com.dentagest.dto.antecedent.AntecedentRequest;
 import com.dentagest.dto.cabinet.CabinetRequest;
 import com.dentagest.dto.patient.PatientCreateRequest;
 import com.dentagest.dto.utilisateur.UserCreateRequest;
 import com.dentagest.service.api.PasswordEncoder;
+import com.dentagest.service.impl.AntecedentFormValidatorImpl;
 import com.dentagest.service.impl.CabinetFormValidatorImpl;
 import com.dentagest.service.impl.PatientFormValidatorImpl;
 import com.dentagest.service.impl.Pbkdf2PasswordEncoder;
@@ -25,13 +28,13 @@ public class ValidateursTest {
     @Test
     public void compteValide() {
         UserCreateRequest r = new UserCreateRequest("Rami", "Sofia", "s.rami", "Secret123",
-                "06 00 11 22 33", 3L, null, null);
+                "06 00 11 22 33", 3L, 1L, null, null);
         assertTrue(new UserFormValidatorImpl().valider(r, TypeRole.SECRETAIRE).isEmpty());
     }
 
     @Test
     public void medecinSansSpecialiteNiNumeroOrdre() {
-        UserCreateRequest r = new UserCreateRequest("Tazi", "Leila", "dr.l", "Medecin123", "", 2L, "", "");
+        UserCreateRequest r = new UserCreateRequest("Tazi", "Leila", "dr.l", "Medecin123", "", 2L, 1L, "", "");
         Map<String, String> erreurs = new UserFormValidatorImpl().valider(r, TypeRole.MEDECIN);
         assertTrue(erreurs.containsKey("specialite"));
         assertTrue(erreurs.containsKey("numeroOrdre"));
@@ -39,10 +42,11 @@ public class ValidateursTest {
 
     @Test
     public void motDePasseTropFaibleEtRoleManquant() {
-        UserCreateRequest r = new UserCreateRequest("Rami", "Sofia", "s.rami", "abc", "", null, null, null);
+        UserCreateRequest r = new UserCreateRequest("Rami", "Sofia", "s.rami", "abc", "", null, null, null, null);
         Map<String, String> erreurs = new UserFormValidatorImpl().valider(r, null);
         assertTrue(erreurs.containsKey("motDePasse"));
         assertTrue(erreurs.containsKey("role"));
+        assertTrue(erreurs.containsKey("cabinet")); // plusieurs cabinets : le cabinet est obligatoire
     }
 
     @Test
@@ -75,5 +79,19 @@ public class ValidateursTest {
         assertNotEquals(hash1, hash2);               // sel différent à chaque fois
         assertTrue(encoder.correspond("Admin@2026", hash1));
         assertFalse(encoder.correspond("admin@2026", hash1));
+    }
+
+    /** BF-11 : nom et catégorie obligatoires. */
+    @Test
+    public void antecedentNomEtCategorieObligatoires() {
+        Map<String, String> erreurs = new AntecedentFormValidatorImpl().valider(new AntecedentRequest("  ", null));
+        assertTrue(erreurs.containsKey("nom"));
+        assertTrue(erreurs.containsKey("categorie"));
+    }
+
+    @Test
+    public void antecedentValide() {
+        AntecedentRequest r = new AntecedentRequest("Allergie à l'aspirine", CategorieAntecedent.ALLERGIE);
+        assertTrue(new AntecedentFormValidatorImpl().valider(r).isEmpty());
     }
 }
