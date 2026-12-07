@@ -35,6 +35,8 @@ public class DentaGestApp {
             // ---- Module 2 : AgendaPanel
 
             if (secretaire) {
+
+                // Gestion des rendez-vous
                 AgendaPanel agendaPanel = new AgendaPanel();
 
                 fenetre.ajouterEcran(
@@ -42,7 +44,26 @@ public class DentaGestApp {
                         agendaPanel,
                         agendaPanel::chargerRendezVous
                 );
+
+                // Gestion du dossier médical et des antécédents
+                DossierMedicalPanel dossierPanel = new DossierMedicalPanel();
+
+                fenetre.ajouterEcran(
+                        "Dossier médical",
+                        dossierPanel,
+                        dossierPanel::charger
+                );
+
+
             }
+            // Module 2 : Dossier médical et antécédents
+            DossierMedicalPanel dossierPanel = new DossierMedicalPanel();
+
+            fenetre.ajouterEcran(
+                    "Dossier médical",
+                    dossierPanel,
+                    dossierPanel::charger
+            );
 
             // ---- Module 4 : Finances
             if (secretaire) {

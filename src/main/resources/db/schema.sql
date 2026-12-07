@@ -19,11 +19,19 @@ USE dentagest;
 -- -----------------------------------------------------------------------------
 -- Suppression des tables (les autres modules ajoutent leurs DROP ICI, au-dessus)
 -- -----------------------------------------------------------------------------
+
 DROP TABLE IF EXISTS certificat;
 DROP TABLE IF EXISTS prescription;
 DROP TABLE IF EXISTS ordonnance;
 DROP TABLE IF EXISTS consultation_acte;
 DROP TABLE IF EXISTS consultation;
+
+-- MODULE 2 : suppression des tables
+DROP TABLE IF EXISTS patient_antecedent;
+DROP TABLE IF EXISTS rendez_vous;
+DROP TABLE IF EXISTS antecedent;
+DROP TABLE IF EXISTS dossiermedical;
+
 DROP TABLE IF EXISTS medicament;
 DROP TABLE IF EXISTS act;
 DROP TABLE IF EXISTS medecin;
@@ -31,6 +39,7 @@ DROP TABLE IF EXISTS `user`;
 DROP TABLE IF EXISTS role;
 DROP TABLE IF EXISTS cabinet;
 DROP TABLE IF EXISTS patient;
+
 
 -- =============================================================================
 -- MODULE 1 : Utilisateurs, cabinet et patients (Sara Moudnib)
@@ -171,6 +180,89 @@ INSERT INTO patient (cin, nom, prenom, dateNaissance, sexe, telephone, adresse) 
 -- =============================================================================
 -- MODULE 2 : Dossier médical, antécédents et rendez-vous (Mohamed Abbad)
 -- =============================================================================
+
+
+-- =========================================
+-- DOSSIER MEDICAL
+-- Un dossier médical par patient
+-- =========================================
+
+CREATE TABLE dossiermedical (
+                                id BIGINT NOT NULL AUTO_INCREMENT,
+                                patient_id BIGINT NOT NULL,
+                                date_creation DATE NOT NULL,
+                                observations TEXT,
+
+                                CONSTRAINT pk_dossiermedical PRIMARY KEY (id),
+                                CONSTRAINT uq_dossier_patient UNIQUE (patient_id),
+                                CONSTRAINT fk_dossier_patient
+                                    FOREIGN KEY (patient_id) REFERENCES patient(id)
+);
+
+
+-- =========================================
+-- CATALOGUE DES ANTECEDENTS
+-- =========================================
+
+CREATE TABLE antecedent (
+                            id BIGINT NOT NULL AUTO_INCREMENT,
+                            libelle VARCHAR(150) NOT NULL,
+                            categorie VARCHAR(100),
+                            description TEXT,
+
+                            CONSTRAINT pk_antecedent PRIMARY KEY (id),
+                            CONSTRAINT uq_antecedent_libelle UNIQUE (libelle)
+);
+
+
+-- =========================================
+-- ANTECEDENTS ASSOCIES AUX PATIENTS
+-- =========================================
+
+CREATE TABLE patient_antecedent (
+                                    id BIGINT NOT NULL AUTO_INCREMENT,
+                                    patient_id BIGINT NOT NULL,
+                                    antecedent_id BIGINT NOT NULL,
+                                    date_ajout DATE NOT NULL,
+                                    details TEXT,
+
+                                    CONSTRAINT pk_patient_antecedent PRIMARY KEY (id),
+
+                                    CONSTRAINT fk_pa_patient
+                                        FOREIGN KEY (patient_id) REFERENCES patient(id),
+
+                                    CONSTRAINT fk_pa_antecedent
+                                        FOREIGN KEY (antecedent_id) REFERENCES antecedent(id),
+
+                                    CONSTRAINT uq_patient_antecedent
+                                        UNIQUE (patient_id, antecedent_id)
+);
+
+
+-- =========================================
+-- DONNEES INITIALES DU CATALOGUE
+-- =========================================
+
+INSERT INTO antecedent (libelle, categorie, description) VALUES
+                                                             ('Diabète', 'Maladie chronique', 'Diabète déclaré par le patient'),
+                                                             ('Hypertension', 'Maladie chronique', 'Hypertension artérielle'),
+                                                             ('Allergie médicamenteuse', 'Allergie', 'Allergie à un médicament'),
+                                                             ('Maladie cardiaque', 'Maladie chronique', 'Antécédent cardiaque'),
+                                                             ('Opération antérieure', 'Chirurgical', 'Intervention chirurgicale passée');
+
+
+-- =========================================
+-- DOSSIERS DE TEST
+-- Nécessaires aux consultations de test
+-- =========================================
+
+INSERT INTO dossiermedical
+(id, patient_id, date_creation, observations)
+VALUES
+    (1, 1, '2026-11-01', 'Dossier médical de test'),
+    (2, 2, '2026-11-01', 'Dossier médical de test'),
+    (3, 3, '2026-11-01', 'Dossier médical de test');
+
 
 -- MODULE 2 : RENDEZ-VOUS
 
