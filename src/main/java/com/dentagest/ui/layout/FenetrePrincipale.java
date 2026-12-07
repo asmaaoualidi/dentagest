@@ -6,6 +6,8 @@ import com.dentagest.securite.Droit;
 import com.dentagest.ui.acte.ActesView;
 import com.dentagest.ui.antecedent.AntecedentsView;
 import com.dentagest.ui.cabinet.CabinetView;
+import com.dentagest.ui.consultation.ConsultationsView;
+import com.dentagest.ui.medicament.MedicamentsView;
 import com.dentagest.ui.patient.PatientsView;
 import com.dentagest.ui.utilisateur.UtilisateursView;
 import com.dentagest.ui.theme.LogoDentaGest;
@@ -33,15 +35,13 @@ public class FenetrePrincipale extends JFrame {
     /** Toutes les pages de l'application, avec le droit nécessaire et le responsable. */
     private static final List<EntreeMenu> TOUTES_LES_PAGES = List.of(
             new EntreeMenu("UTILISATEURS", "Utilisateurs", Droit.COMPTES, true, "Sara Moudnib"),
-            new EntreeMenu("CABINET", "Cabinets", Droit.CABINET, true, "Sara Moudnib"),
+            new EntreeMenu("CABINET", "Cabinet", Droit.CABINET, true, "Sara Moudnib"),
             new EntreeMenu("PATIENTS", "Patients", Droit.PATIENTS, false, "Sara Moudnib"),
             new EntreeMenu("ANTECEDENTS", "Antécédents", Droit.ANTECEDENTS, true, "Sara Moudnib"),
             new EntreeMenu("DOSSIERS", "Dossiers médicaux", Droit.DOSSIER_MEDICAL, false, "Mohamed Abbad"),
             new EntreeMenu("RENDEZ_VOUS", "Rendez-vous", Droit.RENDEZ_VOUS, true, "Mohamed Abbad"),
             new EntreeMenu("AGENDA", "Agenda", Droit.AGENDA, false, "Mohamed Abbad"),
             new EntreeMenu("CONSULTATIONS", "Consultations", Droit.CONSULTATIONS, true, "Asmaa Oualidi"),
-            new EntreeMenu("ORDONNANCES", "Ordonnances", Droit.ORDONNANCES, true, "Asmaa Oualidi"),
-            new EntreeMenu("CERTIFICATS", "Certificats", Droit.CERTIFICATS, true, "Asmaa Oualidi"),
             new EntreeMenu("ACTES", "Actes", Droit.CATALOGUE_ACTES, false, "Asmaa Oualidi"),
             new EntreeMenu("MEDICAMENTS", "Médicaments", Droit.CATALOGUE_MEDICAMENTS, false, "Asmaa Oualidi"),
             new EntreeMenu("FACTURES", "Factures", Droit.FACTURES, true, "Maryam Khalfaoui"),
@@ -114,13 +114,18 @@ public class FenetrePrincipale extends JFrame {
             case "CABINET":
                 return new CabinetView(contexte.getCabinetController());
             case "PATIENTS":
-                return new PatientsView(contexte.getPatientController(), contexte.getAntecedentController(),
+                return new PatientsView(
+                        contexte.getPatientController(),
+                        contexte.getAntecedentController(),
                         contexte.getControleAcces());
             case "ANTECEDENTS":
                 return new AntecedentsView(contexte.getAntecedentController());
             case "ACTES":
-                // Écran d'Asmaa (catalogue des actes), branché dans le menu commun.
                 return new ActesView(contexte.getActController(), contexte.getControleAcces());
+            case "MEDICAMENTS":
+                return new MedicamentsView(contexte.getMedicamentController(), contexte.getControleAcces());
+            case "CONSULTATIONS":
+                return new ConsultationsView(contexte);
             default:
                 return new PageEnConstruction(entree);
         }
