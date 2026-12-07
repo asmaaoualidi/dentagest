@@ -1,14 +1,14 @@
 package com.dentagest;
 
+
 import com.dentagest.config.ApplicationContext;
 import com.dentagest.ui.FenetrePrincipale;
 import com.dentagest.ui.Theme;
 import com.dentagest.ui.controller.CaisseController;
 import com.dentagest.ui.controller.ChargesDepensesController;
 import com.dentagest.ui.controller.FacturePaiementController;
-import com.dentagest.ui.view.CaissePanel;
-import com.dentagest.ui.view.ChargesDepensesPanel;
-import com.dentagest.ui.view.FacturePaiementPanel;
+import com.dentagest.ui.view.*;
+
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 
@@ -32,8 +32,21 @@ public class DentaGestApp {
             var ctx = ApplicationContext.getInstance();
             FenetrePrincipale fenetre = new FenetrePrincipale(choix[c]);
 
+            // ---- Module 2 : AgendaPanel
+
+            if (secretaire) {
+                AgendaPanel agendaPanel = new AgendaPanel();
+
+                fenetre.ajouterEcran(
+                        "Agenda",
+                        agendaPanel,
+                        agendaPanel::chargerRendezVous
+                );
+            }
+
             // ---- Module 4 : Finances
             if (secretaire) {
+
                 FacturePaiementPanel facturePanel = new FacturePaiementPanel();
                 new FacturePaiementController(facturePanel, ctx.factureService(), ctx.paiementService(),
                         "Secrétaire");
@@ -52,6 +65,14 @@ public class DentaGestApp {
 
             // ---- Les modules 1, 2 et 3 de tes amis s'ajouteront ici, par exemple :
             // fenetre.ajouterEcran("Patients", patientsPanel, patientsController::charger);
+
+            CalendrierPanel calendrierPanel = new CalendrierPanel();
+
+            fenetre.ajouterEcran(
+                    "Calendrier",
+                    calendrierPanel,
+                    calendrierPanel::afficherCalendrier
+            );
 
             fenetre.afficher();
         });

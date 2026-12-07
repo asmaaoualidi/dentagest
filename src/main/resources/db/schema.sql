@@ -172,6 +172,25 @@ INSERT INTO patient (cin, nom, prenom, dateNaissance, sexe, telephone, adresse) 
 -- MODULE 2 : Dossier médical, antécédents et rendez-vous (Mohamed Abbad)
 -- =============================================================================
 
+-- MODULE 2 : RENDEZ-VOUS
+
+CREATE TABLE IF NOT EXISTS rendez_vous (
+                                           id BIGINT NOT NULL AUTO_INCREMENT,
+                                           patient_id BIGINT NOT NULL,
+                                           medecin_id BIGINT NOT NULL,
+                                           date_heure DATETIME NOT NULL,
+                                           motif VARCHAR(255),
+    statut VARCHAR(20) NOT NULL DEFAULT 'PLANIFIE',
+
+    PRIMARY KEY (id),
+
+    CONSTRAINT fk_rdv_patient
+    FOREIGN KEY (patient_id) REFERENCES patient(id),
+
+    CONSTRAINT fk_rdv_medecin
+    FOREIGN KEY (medecin_id) REFERENCES medecin(id)
+    );
+
 -- =============================================================================
 -- MODULE 3 : Soins (Asmaa Oualidi)
 -- =============================================================================
