@@ -6,6 +6,8 @@ import com.dentagest.securite.Droit;
 import com.dentagest.ui.acte.ActesView;
 import com.dentagest.ui.antecedent.AntecedentsView;
 import com.dentagest.ui.cabinet.CabinetView;
+import com.dentagest.ui.consultation.ConsultationsView;
+import com.dentagest.ui.medicament.MedicamentsView;
 import com.dentagest.ui.patient.PatientsView;
 import com.dentagest.ui.utilisateur.UtilisateursView;
 import com.dentagest.ui.theme.LogoDentaGest;
@@ -40,8 +42,6 @@ public class FenetrePrincipale extends JFrame {
             new EntreeMenu("RENDEZ_VOUS", "Rendez-vous", Droit.RENDEZ_VOUS, true, "Mohamed Abbad"),
             new EntreeMenu("AGENDA", "Agenda", Droit.AGENDA, false, "Mohamed Abbad"),
             new EntreeMenu("CONSULTATIONS", "Consultations", Droit.CONSULTATIONS, true, "Asmaa Oualidi"),
-            new EntreeMenu("ORDONNANCES", "Ordonnances", Droit.ORDONNANCES, true, "Asmaa Oualidi"),
-            new EntreeMenu("CERTIFICATS", "Certificats", Droit.CERTIFICATS, true, "Asmaa Oualidi"),
             new EntreeMenu("ACTES", "Actes", Droit.CATALOGUE_ACTES, false, "Asmaa Oualidi"),
             new EntreeMenu("MEDICAMENTS", "Médicaments", Droit.CATALOGUE_MEDICAMENTS, false, "Asmaa Oualidi"),
             new EntreeMenu("FACTURES", "Factures", Droit.FACTURES, true, "Maryam Khalfaoui"),
@@ -122,6 +122,10 @@ public class FenetrePrincipale extends JFrame {
                 return new AntecedentsView(contexte.getAntecedentController());
             case "ACTES":
                 return new ActesView(contexte.getActController(), contexte.getControleAcces());
+            case "MEDICAMENTS":
+                return new MedicamentsView(contexte.getMedicamentController(), contexte.getControleAcces());
+            case "CONSULTATIONS":
+                return new ConsultationsView(contexte);
             default:
                 return new PageEnConstruction(entree);
         }
