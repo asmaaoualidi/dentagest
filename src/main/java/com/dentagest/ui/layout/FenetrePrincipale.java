@@ -3,6 +3,7 @@ package com.dentagest.ui.layout;
 import com.dentagest.config.ApplicationContext;
 import com.dentagest.securite.ControleAcces;
 import com.dentagest.securite.Droit;
+import com.dentagest.ui.acte.ActesView;
 import com.dentagest.ui.cabinet.CabinetView;
 import com.dentagest.ui.patient.PatientsView;
 import com.dentagest.ui.utilisateur.UtilisateursView;
@@ -112,6 +113,8 @@ public class FenetrePrincipale extends JFrame {
                 return new CabinetView(contexte.getCabinetController());
             case "PATIENTS":
                 return new PatientsView(contexte.getPatientController(), contexte.getControleAcces());
+            case "ACTES":
+                return new ActesView(contexte.getActController(), contexte.getControleAcces());
             default:
                 return new PageEnConstruction(entree);
         }
