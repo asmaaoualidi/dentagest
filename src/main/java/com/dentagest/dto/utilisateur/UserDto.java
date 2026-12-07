@@ -16,6 +16,8 @@ public record UserDto(
         StatutCompte statut,
         Long idRole,
         TypeRole role,
+        Long idCabinet,
+        String nomCabinet,
         String specialite,
         String numeroOrdre) {
 

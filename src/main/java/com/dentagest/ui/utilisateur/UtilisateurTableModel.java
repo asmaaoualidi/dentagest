@@ -10,8 +10,8 @@ public class UtilisateurTableModel extends AbstractTableModel {
 
     private static final long serialVersionUID = 1L;
 
-    private static final String[] COLONNES = {"Nom", "Prénom", "Login", "Rôle", "Téléphone", "Statut"};
-    public static final int COLONNE_STATUT = 5;
+    private static final String[] COLONNES = {"Nom", "Prénom", "Login", "Rôle", "Cabinet", "Téléphone", "Statut"};
+    public static final int COLONNE_STATUT = 6;
 
     private List<UserDto> comptes = new ArrayList<>();
 
@@ -52,8 +52,10 @@ public class UtilisateurTableModel extends AbstractTableModel {
             case 3:
                 return c.estMedecin() ? "Médecin • " + c.specialite() : c.role().getLibelle();
             case 4:
-                return c.telephone() == null ? "—" : c.telephone();
+                return c.nomCabinet() == null ? "—" : c.nomCabinet();
             case 5:
+                return c.telephone() == null ? "—" : c.telephone();
+            case 6:
                 return c.statut();
             default:
                 return "";

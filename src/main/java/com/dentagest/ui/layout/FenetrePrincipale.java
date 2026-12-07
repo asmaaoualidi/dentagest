@@ -3,6 +3,8 @@ package com.dentagest.ui.layout;
 import com.dentagest.config.ApplicationContext;
 import com.dentagest.securite.ControleAcces;
 import com.dentagest.securite.Droit;
+import com.dentagest.ui.acte.ActesView;
+import com.dentagest.ui.antecedent.AntecedentsView;
 import com.dentagest.ui.cabinet.CabinetView;
 import com.dentagest.ui.patient.PatientsView;
 import com.dentagest.ui.utilisateur.UtilisateursView;
@@ -31,8 +33,9 @@ public class FenetrePrincipale extends JFrame {
     /** Toutes les pages de l'application, avec le droit nécessaire et le responsable. */
     private static final List<EntreeMenu> TOUTES_LES_PAGES = List.of(
             new EntreeMenu("UTILISATEURS", "Utilisateurs", Droit.COMPTES, true, "Sara Moudnib"),
-            new EntreeMenu("CABINET", "Cabinet", Droit.CABINET, true, "Sara Moudnib"),
+            new EntreeMenu("CABINET", "Cabinets", Droit.CABINET, true, "Sara Moudnib"),
             new EntreeMenu("PATIENTS", "Patients", Droit.PATIENTS, false, "Sara Moudnib"),
+            new EntreeMenu("ANTECEDENTS", "Antécédents", Droit.ANTECEDENTS, true, "Sara Moudnib"),
             new EntreeMenu("DOSSIERS", "Dossiers médicaux", Droit.DOSSIER_MEDICAL, false, "Mohamed Abbad"),
             new EntreeMenu("RENDEZ_VOUS", "Rendez-vous", Droit.RENDEZ_VOUS, true, "Mohamed Abbad"),
             new EntreeMenu("AGENDA", "Agenda", Droit.AGENDA, false, "Mohamed Abbad"),
@@ -103,7 +106,7 @@ public class FenetrePrincipale extends JFrame {
         return resultat;
     }
 
-    /** Écrans du module 1 ; page provisoire pour les modules des autres membres. */
+    /** Écrans déjà développés ; page provisoire pour ceux qui ne sont pas encore prêts. */
     private JComponent creerPage(EntreeMenu entree) {
         switch (entree.page()) {
             case "UTILISATEURS":
@@ -111,7 +114,13 @@ public class FenetrePrincipale extends JFrame {
             case "CABINET":
                 return new CabinetView(contexte.getCabinetController());
             case "PATIENTS":
-                return new PatientsView(contexte.getPatientController(), contexte.getControleAcces());
+                return new PatientsView(contexte.getPatientController(), contexte.getAntecedentController(),
+                        contexte.getControleAcces());
+            case "ANTECEDENTS":
+                return new AntecedentsView(contexte.getAntecedentController());
+            case "ACTES":
+                // Écran d'Asmaa (catalogue des actes), branché dans le menu commun.
+                return new ActesView(contexte.getActController(), contexte.getControleAcces());
             default:
                 return new PageEnConstruction(entree);
         }
