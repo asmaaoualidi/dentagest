@@ -382,24 +382,8 @@ données fictives du script SQL commun, puis branchent les vrais modules au spri
 
 ---
 
-## 12. Reste à faire
 
-État relevé dans le code par rapport au plan (à confirmer par l'équipe) :
-
-| Élément | État | Action |
-| --- | --- | --- |
-| Menu principal : Dossiers médicaux, Rendez-vous, Agenda, Factures, Paiements, Situation financière, Charges, Dépenses, Caisse | Ces entrées ouvrent encore une *page en construction* dans `ui/layout/FenetrePrincipale` | Brancher les écrans de Mohamed (`AgendaPanel`…) et de Maryam (`ui/view`) dans la fenêtre unique (`creerPage`), pour avoir une seule application (sprint 3) |
-| Deux points d'entrée (`Module1App` et `DentaGestApp`) | Les finances et l'agenda ne sont lancés que par `DentaGestApp` | Garder un seul point d'entrée à la livraison |
-| Table `dossiermedical` | Absente de `schema.sql` (créée à la main ou par `donnees_test.sql`) ; n'a qu'une colonne `id` dans la base locale | Créer la table dans `schema.sql`, avant `consultation` et `SituationFinanciere` |
-| Lien patient → dossier (BF-08) | Provisoire : `dossierLookup = idPatient -> idPatient` ; un patient sans ligne dans `dossiermedical` fait échouer la consultation | Créer le dossier dans la même transaction que le patient ; remplacer le lookup par le vrai service |
-| Dossier médical complet (BF-10), médecin traitant (BF-09) | Non trouvés dans le code | Mohamed : écran et service du dossier, regroupant rendez-vous, consultations, ordonnances, certificats |
-| Messages d'erreur SQL | Le message affiché ne montre pas la cause SQL (ex. « Erreur pendant l'ajout de la consultation ») | Ajouter `e.getMessage()` aux `RepositoryException` ou l'afficher dans les contrôleurs |
-| Tests du sprint 4 | Seulement 3 classes de tests | Ajouter les tests de charge (BNF-04), de transaction et de PDF |
-| Livrables | Rapport, manuel, diagrammes de classes et de use case | À rédiger avant le 22/12 |
-
----
-
-## 13. Problèmes fréquents
+## 12. Problèmes fréquents
 
 **« Erreur pendant l'ajout de la consultation »**
 La clé étrangère `consultation.dossier_id → dossiermedical.id` est violée : le patient n'a pas de ligne dans
