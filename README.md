@@ -156,8 +156,7 @@ La table `dossiermedical` (module 2) doit exister **avant** les tables qui la r�
 
 | Classe principale | Usage |
 | --- | --- |
-| `com.dentagest.Module1App` | Fenêtre principale unifiée : choix d'un profil, menu selon le rôle, écrans Utilisateurs, Cabinet, Patients, Antécédents, Actes, Médicaments, Consultations |
-| `com.dentagest.DentaGestApp` | Version du module Finances et Agenda (choix Administrateur ou Secrétaire) |
+| `com.dentagest.Module1App` | Fenêtre principale unifiée : choix d'un profil, menu selon le rôle, écrans Utilisateurs, Cabinets, Patients, Antécédents, Actes, Médicaments, Consultations, Rendez-vous, Agenda, Factures, Paiements, Situation financière, Charges, Dépenses, Caisse |
 | `com.dentagest.dev.DemoSoins` | Démonstration des services de soins |
 | `com.dentagest.dev.DemoFinance` | Démonstration des services financiers |
 | `com.dentagest.dev.DemoPdf` | Génère `facture_FAC-2026-0001.pdf` |
@@ -213,7 +212,7 @@ Règle : **aucune requête SQL en dehors du package `repository`**, aucune dans 
 ```text
 src/main
 ├── java/com/dentagest
-│   ├── Module1App.java, DentaGestApp.java     points d'entrée
+│   ├── Module1App.java                        point d'entrée
 │   ├── config/        ApplicationContext (assemblage de tout), DatabaseConnection
 │   ├── domain/        entités et énumérations (Patient, Consultation, Facture, TypeRole...)
 │   ├── dto/           requêtes et réponses entre couches, par domaine

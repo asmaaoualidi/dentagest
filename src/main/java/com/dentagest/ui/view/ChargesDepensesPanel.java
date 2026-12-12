@@ -31,6 +31,12 @@ import javax.swing.table.DefaultTableModel;
 /** Vue Charges et dépenses : aucun accès à la base, aucune règle métier. */
 public class ChargesDepensesPanel extends JPanel {
 
+    /** Ce que l'écran affiche : les deux onglets, seulement les charges ou seulement les dépenses. */
+    public enum Mode { LES_DEUX, CHARGES, DEPENSES }
+
+    private final Mode mode;
+    private final JTabbedPane onglets = new JTabbedPane();
+
     // Onglet Charges
     private final JTextField txtNom = new JTextField(18);
     private final JTextField txtType = new JTextField(18);
@@ -53,11 +59,23 @@ public class ChargesDepensesPanel extends JPanel {
     private final JLabel lblMessage = new JLabel(" ");
     private final JProgressBar progression = new JProgressBar();
 
+    /** Écran complet avec les deux onglets. */
     public ChargesDepensesPanel() {
+        this(Mode.LES_DEUX);
+    }
+
+    /** Écran réservé aux charges ou aux dépenses : une page du menu, sans onglets. */
+    public ChargesDepensesPanel(Mode mode) {
+        this.mode = mode;
         setLayout(new BorderLayout(10, 10));
         setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
 
-        add(Theme.titre("Charges et dépenses du cabinet"), BorderLayout.NORTH);
+        String titre = switch (mode) {
+            case CHARGES -> "Charges du cabinet";
+            case DEPENSES -> "Dépenses du cabinet";
+            default -> "Charges et dépenses du cabinet";
+        };
+        add(Theme.titre(titre), BorderLayout.NORTH);
 
         cbCharge.setRenderer(new DefaultListCellRenderer() {
             @Override
@@ -71,10 +89,15 @@ public class ChargesDepensesPanel extends JPanel {
             }
         });
 
-        JTabbedPane onglets = new JTabbedPane();
-        onglets.addTab("Charges", ongletCharges());
-        onglets.addTab("Dépenses", ongletDepenses());
-        add(onglets, BorderLayout.CENTER);
+        if (mode == Mode.CHARGES) {
+            add(ongletCharges(), BorderLayout.CENTER);
+        } else if (mode == Mode.DEPENSES) {
+            add(ongletDepenses(), BorderLayout.CENTER);
+        } else {
+            onglets.addTab("Charges", ongletCharges());
+            onglets.addTab("Dépenses", ongletDepenses());
+            add(onglets, BorderLayout.CENTER);
+        }
 
         progression.setIndeterminate(true);
         progression.setVisible(false);
@@ -125,6 +148,13 @@ public class ChargesDepensesPanel extends JPanel {
     }
 
     // ---- Abonnements des boutons (appelés par le contrôleur)
+    /** Affiche l'onglet demandé (0 = Charges, 1 = Dépenses) quand l'écran a les deux onglets. */
+    public void afficherOnglet(int index) {
+        if (mode == Mode.LES_DEUX && index >= 0 && index < onglets.getTabCount()) {
+            onglets.setSelectedIndex(index);
+        }
+    }
+
     public void setOnCreerCharge(Runnable action) {
         btnCreerCharge.addActionListener(e -> action.run());
     }

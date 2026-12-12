@@ -1,5 +1,6 @@
 package com.dentagest.util;
 
+import com.dentagest.config.DatabaseConnection;
 import com.dentagest.exceptions.FinanceException;
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -34,7 +35,7 @@ public final class Tx {
                 throw new FinanceException("Erreur base de données : " + e.getMessage(), e);
             }
         }
-        try (Connection c = DbConnection.getConnection()) {
+        try (Connection c = DatabaseConnection.getConnection()) {
             boolean ancien = c.getAutoCommit();
             c.setAutoCommit(false);
             COURANTE.set(c);
