@@ -1,8 +1,8 @@
 package com.dentagest.service.api;
 
 /**
- * Lien patient -> dossier médical. PROVISOIRE : la table dossiermedical et son service
- * appartiennent à Mohamed. Quand il les publie, ApplicationContext branche sa vraie méthode ici.
+ * Lien patient -> dossier médical.
+ * Branché dans ApplicationContext sur DossierMedicalRepo.findIdByPatient (table dossiermedical, BF-08).
  */
 @FunctionalInterface
 public interface DossierLookup {

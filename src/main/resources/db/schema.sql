@@ -24,10 +24,12 @@ DROP TABLE IF EXISTS prescription;
 DROP TABLE IF EXISTS ordonnance;
 DROP TABLE IF EXISTS consultation_acte;
 DROP TABLE IF EXISTS consultation;
+DROP TABLE IF EXISTS dossiermedical;
 DROP TABLE IF EXISTS medicament;
 DROP TABLE IF EXISTS act;
 DROP TABLE IF EXISTS patient_antecedent;
 DROP TABLE IF EXISTS antecedent;
+DROP TABLE IF EXISTS jeton_connexion;
 DROP TABLE IF EXISTS medecin;
 DROP TABLE IF EXISTS `user`;
 DROP TABLE IF EXISTS role;
@@ -89,6 +91,19 @@ CREATE TABLE medecin (
     CONSTRAINT pk_medecin PRIMARY KEY (id),
     CONSTRAINT uk_medecin_numero_ordre UNIQUE (numeroOrdre),
     CONSTRAINT fk_medecin_user FOREIGN KEY (id) REFERENCES `user` (id) ON DELETE CASCADE
+);
+
+-- « Se souvenir de moi » (BF-01) : un jeton par poste où l'utilisateur a coché la case.
+-- On n'enregistre que le HASH du jeton (SHA-256) : le jeton lui-même reste dans un fichier du poste.
+-- ON DELETE CASCADE : si le compte est supprimé, ses jetons disparaissent aussi.
+CREATE TABLE jeton_connexion (
+    id               BIGINT      NOT NULL AUTO_INCREMENT,
+    user_id          BIGINT      NOT NULL,
+    jeton_hache      VARCHAR(64) NOT NULL,
+    date_expiration  DATETIME    NOT NULL,
+    CONSTRAINT pk_jeton_connexion PRIMARY KEY (id),
+    CONSTRAINT uk_jeton_connexion_hash UNIQUE (jeton_hache),
+    CONSTRAINT fk_jeton_connexion_user FOREIGN KEY (user_id) REFERENCES `user` (id) ON DELETE CASCADE
 );
 
 -- Patients (BF-07). CIN unique.
@@ -227,6 +242,29 @@ INSERT INTO patient_antecedent (patient_id, antecedent_id) VALUES
 -- =============================================================================
 -- MODULE 2 : Dossier médical, antécédents et rendez-vous (Mohamed Abbad)
 -- =============================================================================
+
+-- =========================================
+-- DOSSIER MEDICAL
+-- Un dossier médical par patient (même définition que la branche de Mohamed).
+-- BF-08 : PatientService crée le dossier avec le patient, dans la même transaction.
+-- =========================================
+
+CREATE TABLE dossiermedical (
+                                id BIGINT NOT NULL AUTO_INCREMENT,
+                                patient_id BIGINT NOT NULL,
+                                date_creation DATE NOT NULL,
+                                observations TEXT,
+
+                                CONSTRAINT pk_dossiermedical PRIMARY KEY (id),
+                                CONSTRAINT uq_dossier_patient UNIQUE (patient_id),
+                                CONSTRAINT fk_dossier_patient
+                                    FOREIGN KEY (patient_id) REFERENCES patient(id)
+);
+
+-- Un dossier pour chacun des 20 patients de test, avec le même identifiant que le patient
+-- (les consultations de test d'Asmaa utilisent les dossiers 1 à 3).
+INSERT INTO dossiermedical (id, patient_id, date_creation)
+SELECT id, id, CURDATE() FROM patient;
 
 -- MODULE 2 : RENDEZ-VOUS
 

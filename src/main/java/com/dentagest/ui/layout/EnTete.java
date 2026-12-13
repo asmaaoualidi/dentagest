@@ -17,7 +17,7 @@ public class EnTete extends JPanel {
 
     private static final long serialVersionUID = 1L;
 
-    public EnTete(Runnable changerProfil) {
+    public EnTete(Runnable seDeconnecter) {
         super(new BorderLayout());
         setBackground(Theme.CARTE);
         setBorder(BorderFactory.createCompoundBorder(
@@ -44,11 +44,11 @@ public class EnTete extends JPanel {
         identite.add(nom);
         identite.add(role);
 
-        BoutonArrondi changer = new BoutonArrondi("Changer de profil", BoutonArrondi.Style.SECONDAIRE);
-        changer.addActionListener(e -> changerProfil.run());
+        BoutonArrondi deconnexion = new BoutonArrondi("Se déconnecter", BoutonArrondi.Style.SECONDAIRE);
+        deconnexion.addActionListener(e -> seDeconnecter.run());
 
         droite.add(identite);
-        droite.add(changer);
+        droite.add(deconnexion);
         add(droite, BorderLayout.EAST);
     }
 }

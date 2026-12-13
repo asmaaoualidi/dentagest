@@ -15,6 +15,8 @@ import com.dentagest.repository.api.FactureRepo;
 import com.dentagest.repository.api.MedecinRepo;
 import com.dentagest.repository.api.PaiementRepo;
 import com.dentagest.repository.api.PatientAntecedentRepo;
+import com.dentagest.repository.api.DossierMedicalRepo;
+import com.dentagest.repository.api.JetonConnexionRepo;
 import com.dentagest.repository.api.PatientRepo;
 import com.dentagest.repository.api.RoleRepo;
 import com.dentagest.repository.api.SituationFinanciereRepo;
@@ -34,13 +36,17 @@ import com.dentagest.repository.jdbcMySql.FactureRepoImpl;
 import com.dentagest.repository.jdbcMySql.MedecinRepoImpl;
 import com.dentagest.repository.jdbcMySql.PaiementRepoImpl;
 import com.dentagest.repository.jdbcMySql.PatientAntecedentRepoImpl;
+import com.dentagest.repository.jdbcMySql.DossierMedicalRepoImpl;
+import com.dentagest.repository.jdbcMySql.JetonConnexionRepoImpl;
 import com.dentagest.repository.jdbcMySql.PatientRepoImpl;
 import com.dentagest.repository.jdbcMySql.RoleRepoImpl;
 import com.dentagest.repository.jdbcMySql.SituationFinanciereRepoImpl;
 import com.dentagest.repository.jdbcMySql.UserRepoImpl;
 import com.dentagest.securite.ControleAcces;
 import com.dentagest.securite.ControleAccesImpl;
+import com.dentagest.securite.FichierJetonLocal;
 import com.dentagest.service.api.ActService;
+import com.dentagest.service.api.AuthService;
 import com.dentagest.service.api.AntecedentService;
 import com.dentagest.service.api.CabinetService;
 import com.dentagest.service.api.CaisseService;
@@ -60,6 +66,7 @@ import com.dentagest.service.api.SituationFinanciereService;
 import com.dentagest.service.api.UserService;
 import com.dentagest.service.impl.ActFormValidatorImpl;
 import com.dentagest.service.impl.ActServiceImpl;
+import com.dentagest.service.impl.AuthServiceImpl;
 import com.dentagest.service.impl.AntecedentFormValidatorImpl;
 import com.dentagest.service.impl.AntecedentServiceImpl;
 import com.dentagest.service.impl.CabinetFormValidatorImpl;
@@ -87,6 +94,7 @@ import com.dentagest.service.impl.UserServiceImpl;
 import com.dentagest.service.transaction.JdbcTransactionManager;
 import com.dentagest.ui.contrellers.ActController;
 import com.dentagest.ui.contrellers.AntecedentController;
+import com.dentagest.ui.contrellers.AuthController;
 import com.dentagest.pdf.DocumentsPdfService;
 import com.dentagest.ui.contrellers.CertificatController;
 import com.dentagest.ui.contrellers.ConsultationController;
@@ -106,7 +114,7 @@ import com.dentagest.config.DatabaseConnection;
  * Une seule connexion JDBC est partagée : c'est ce qui permet les transactions sur plusieurs tables.
  * La connexion vient de DatabaseConnection (paramètres dans application.properties).
  *
- * Section « Module 1 » : Sara (utilisateurs, cabinets, patients, antécédents).
+ * Section « Module 1 » : Sara (authentification, utilisateurs, cabinets, patients, antécédents).
  * Les autres membres ajoutent leurs composants à la suite.
  */
 public final class ApplicationContext {
@@ -117,7 +125,9 @@ public final class ApplicationContext {
     private final ControleAcces controleAcces;
     private final JdbcTransactionManager transactions;
 
-    // Module 1 : utilisateurs, cabinet et patients
+    // Module 1 : authentification, utilisateurs, cabinet et patients
+    private final AuthService authService;
+    private final AuthController authController;
     private final UserService userService;
     private final CabinetService cabinetService;
     private final PatientService patientService;
@@ -165,20 +175,24 @@ public final class ApplicationContext {
         MedecinRepo medecinRepo = new MedecinRepoImpl(connection);
         CabinetRepo cabinetRepo = new CabinetRepoImpl(connection);
         PatientRepo patientRepo = new PatientRepoImpl(connection);
+        DossierMedicalRepo dossierMedicalRepo = new DossierMedicalRepoImpl(connection);
         AntecedentRepo antecedentRepo = new AntecedentRepoImpl(connection);
+        JetonConnexionRepo jetonConnexionRepo = new JetonConnexionRepoImpl(connection);
         PatientAntecedentRepo patientAntecedentRepo = new PatientAntecedentRepoImpl(connection);
 
         // Services
         PasswordEncoder passwordEncoder = new Pbkdf2PasswordEncoder();
+        authService = new AuthServiceImpl(userRepo, jetonConnexionRepo, passwordEncoder, new FichierJetonLocal());
         userService = new UserServiceImpl(userRepo, roleRepo, medecinRepo, cabinetRepo,
                 new UserFormValidatorImpl(), passwordEncoder, controleAcces, transactions);
         cabinetService = new CabinetServiceImpl(cabinetRepo, new CabinetFormValidatorImpl(), controleAcces);
-        patientService = new PatientServiceImpl(patientRepo, new PatientFormValidatorImpl(),
+        patientService = new PatientServiceImpl(patientRepo, dossierMedicalRepo, new PatientFormValidatorImpl(),
                 controleAcces, transactions);
         antecedentService = new AntecedentServiceImpl(antecedentRepo, patientAntecedentRepo, patientRepo,
                 new AntecedentFormValidatorImpl(), controleAcces);
 
         // Contrôleurs
+        authController = new AuthController(authService);
         utilisateurController = new UtilisateurController(userService);
         cabinetController = new CabinetController(cabinetService);
         patientController = new PatientController(patientService);
@@ -208,7 +222,8 @@ public final class ApplicationContext {
         medicamentController = new MedicamentController(medicamentService);
         ordonnanceController = new OrdonnanceController(ordonnanceService, documentsPdfService);
         certificatController = new CertificatController(certificatService, documentsPdfService);
-        dossierLookup = idPatient -> idPatient;
+        // Lien patient → dossier médical, lu dans la table dossiermedical (BF-08).
+        dossierLookup = dossierMedicalRepo::findIdByPatient;
 
         // ---- Module 4 : finances (Maryam) ----
         // Ses repositories gardent leurs constructeurs sans paramètre, comme dans sa version.
@@ -254,6 +269,14 @@ public final class ApplicationContext {
 
     public Connection getConnection() {
         return connection;
+    }
+
+    public AuthService getAuthService() {
+        return authService;
+    }
+
+    public AuthController getAuthController() {
+        return authController;
     }
 
     public UserService getUserService() {

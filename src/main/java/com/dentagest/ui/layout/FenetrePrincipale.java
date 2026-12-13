@@ -35,7 +35,7 @@ public class FenetrePrincipale extends JFrame {
     /** Toutes les pages de l'application, avec le droit nécessaire et le responsable. */
     private static final List<EntreeMenu> TOUTES_LES_PAGES = List.of(
             new EntreeMenu("UTILISATEURS", "Utilisateurs", Droit.COMPTES, true, "Sara Moudnib"),
-            new EntreeMenu("CABINET", "Cabinet", Droit.CABINET, true, "Sara Moudnib"),
+            new EntreeMenu("CABINET", "Cabinets", Droit.CABINET, true, "Sara Moudnib"),
             new EntreeMenu("PATIENTS", "Patients", Droit.PATIENTS, false, "Sara Moudnib"),
             new EntreeMenu("ANTECEDENTS", "Antécédents", Droit.ANTECEDENTS, true, "Sara Moudnib"),
             new EntreeMenu("DOSSIERS", "Dossiers médicaux", Droit.DOSSIER_MEDICAL, false, "Mohamed Abbad"),
@@ -56,7 +56,7 @@ public class FenetrePrincipale extends JFrame {
     private final JPanel zonePages = new JPanel(pages);
     private final MenuLateral menu;
 
-    public FenetrePrincipale(ApplicationContext contexte, Runnable changerProfil) {
+    public FenetrePrincipale(ApplicationContext contexte, Runnable seDeconnecter) {
         super("DentaGest — Gestion du cabinet dentaire");
         this.contexte = contexte;
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -73,7 +73,7 @@ public class FenetrePrincipale extends JFrame {
         JPanel droite = new JPanel(new BorderLayout());
         droite.add(new EnTete(() -> {
             dispose();
-            changerProfil.run();
+            seDeconnecter.run();
         }), BorderLayout.NORTH);
         droite.add(zonePages, BorderLayout.CENTER);
 
