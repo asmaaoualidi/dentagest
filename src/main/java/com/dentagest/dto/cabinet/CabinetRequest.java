@@ -1,6 +1,6 @@
 package com.dentagest.dto.cabinet;
 
-/** Données saisies dans l'écran Cabinet (BF-05). */
+/** Données saisies dans le formulaire d'un cabinet (BF-05). */
 public record CabinetRequest(
         String nom,
         String adresse,

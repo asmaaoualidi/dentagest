@@ -3,6 +3,8 @@ package com.dentagest.ui.patient;
 import com.dentagest.dto.patient.PatientDto;
 import com.dentagest.securite.ControleAcces;
 import com.dentagest.securite.Droit;
+import com.dentagest.ui.antecedent.PatientAntecedentsDialog;
+import com.dentagest.ui.contrellers.AntecedentController;
 import com.dentagest.ui.contrellers.PatientController;
 import com.dentagest.ui.contrellers.Resultat;
 import com.dentagest.ui.theme.BoutonArrondi;
@@ -24,24 +26,32 @@ import javax.swing.SwingUtilities;
 /**
  * Écran E-02 Patients : liste, recherche par CIN, nom ou prénom, Nouveau, Voir, Modifier.
  * Secrétaire : tous les boutons. Médecin : consultation seule (« Nouveau » et « Modifier » masqués).
+ * Médecin : bouton « Antécédents » pour gérer les antécédents du patient sélectionné (BF-11).
  */
 public class PatientsView extends JPanel {
 
     private static final long serialVersionUID = 1L;
 
     private final PatientController controller;
+    private final AntecedentController antecedentController;
     private final boolean peutGerer;
+    private final boolean voitAntecedents;
     private final PatientTableModel modele = new PatientTableModel();
     private final JTable tableau = new JTable(modele);
     private final JTextField recherche = Theme.champ();
     private final JLabel compteur = Theme.sousTitre(" ");
     private final BoutonArrondi boutonVoir = new BoutonArrondi("Voir", BoutonArrondi.Style.SECONDAIRE);
     private final BoutonArrondi boutonModifier = new BoutonArrondi("Modifier", BoutonArrondi.Style.SECONDAIRE);
+    private final BoutonArrondi boutonAntecedents = new BoutonArrondi("Antécédents", BoutonArrondi.Style.SECONDAIRE);
 
-    public PatientsView(PatientController controller, ControleAcces controleAcces) {
+    public PatientsView(PatientController controller, AntecedentController antecedentController,
+                        ControleAcces controleAcces) {
         super(new BorderLayout(0, 18));
         this.controller = controller;
+        this.antecedentController = antecedentController;
         this.peutGerer = controleAcces.peutGerer(Droit.PATIENTS);
+        // La secrétaire ne voit pas les antécédents : ce sont des données médicales (BNF-02).
+        this.voitAntecedents = controleAcces.peutConsulter(Droit.ANTECEDENTS);
         setBackground(Theme.FOND);
         setBorder(BorderFactory.createEmptyBorder(26, 30, 26, 30));
 
@@ -90,6 +100,10 @@ public class PatientsView extends JPanel {
         actions.setOpaque(false);
         boutonVoir.addActionListener(e -> ouvrir(patientSelectionne(), PatientFormDialog.Mode.CONSULTATION));
         actions.add(boutonVoir);
+        if (voitAntecedents) {
+            boutonAntecedents.addActionListener(e -> ouvrirAntecedents());
+            actions.add(boutonAntecedents);
+        }
         if (peutGerer) {
             boutonModifier.addActionListener(e -> ouvrir(patientSelectionne(), PatientFormDialog.Mode.MODIFICATION));
             actions.add(boutonModifier);
@@ -141,6 +155,15 @@ public class PatientsView extends JPanel {
         boolean selection = patientSelectionne() != null;
         boutonVoir.setEnabled(selection);
         boutonModifier.setEnabled(selection);
+        boutonAntecedents.setEnabled(selection);
+    }
+
+    private void ouvrirAntecedents() {
+        PatientDto patient = patientSelectionne();
+        if (patient != null) {
+            new PatientAntecedentsDialog(SwingUtilities.getWindowAncestor(this), antecedentController, patient)
+                    .setVisible(true);
+        }
     }
 
     private void ouvrir(PatientDto patient, PatientFormDialog.Mode mode) {

@@ -12,6 +12,7 @@ public record UserUpdateRequest(
         String nouveauMotDePasse,
         String telephone,
         Long idRole,
+        Long idCabinet,
         String specialite,
         String numeroOrdre) {
 }

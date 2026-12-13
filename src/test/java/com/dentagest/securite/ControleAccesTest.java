@@ -12,7 +12,8 @@ import org.junit.Test;
 
 /**
  * Vérifie le contrôle des droits (BF-04, CA-04) sans base de données.
- * La matrice testée est celle du cahier des charges.
+ * La matrice testée est celle du cahier des charges, mise à jour après les remarques du professeur :
+ * l'administrateur gère seulement les comptes et les cabinets.
  */
 public class ControleAccesTest {
 
@@ -76,10 +77,32 @@ public class ControleAccesTest {
         controle.verifierConsultation(Droit.PATIENTS);
     }
 
+    /** Remarque du professeur : l'administrateur n'a que les utilisateurs et les cabinets. */
     @Test
-    public void matriceCaisseConsultationAdministrateurSeulement() {
-        assertEquals(NiveauAcces.CONSULTER, Droit.CAISSE.niveauPour(TypeRole.ADMINISTRATEUR));
-        assertEquals(NiveauAcces.AUCUN, Droit.CAISSE.niveauPour(TypeRole.SECRETAIRE));
-        assertEquals(NiveauAcces.AUCUN, Droit.CAISSE.niveauPour(TypeRole.MEDECIN));
+    public void administrateurNAQueLesComptesEtLesCabinets() {
+        for (Droit droit : Droit.values()) {
+            NiveauAcces niveau = droit.niveauPour(TypeRole.ADMINISTRATEUR);
+            boolean attendu = droit == Droit.COMPTES || droit == Droit.CABINET
+                    || droit == Droit.AUTHENTIFICATION;
+            assertEquals(droit.name(), attendu ? NiveauAcces.GERER : NiveauAcces.AUCUN, niveau);
+        }
+    }
+
+    @Test
+    public void nouvelleRepartitionDesDroitsRetiresALAdministrateur() {
+        assertEquals(NiveauAcces.GERER, Droit.CATALOGUE_ACTES.niveauPour(TypeRole.MEDECIN));
+        assertEquals(NiveauAcces.CONSULTER, Droit.CATALOGUE_ACTES.niveauPour(TypeRole.SECRETAIRE));
+        assertEquals(NiveauAcces.GERER, Droit.CAISSE.niveauPour(TypeRole.SECRETAIRE));
+        assertEquals(NiveauAcces.CONSULTER, Droit.CAISSE.niveauPour(TypeRole.MEDECIN));
+        assertEquals(NiveauAcces.GERER, Droit.CHARGES_DEPENSES.niveauPour(TypeRole.MEDECIN));
+        assertEquals(NiveauAcces.CONSULTER, Droit.CHARGES_DEPENSES.niveauPour(TypeRole.SECRETAIRE));
+    }
+
+    /** BF-11 : seul le médecin gère les antécédents. */
+    @Test
+    public void seulLeMedecinGereLesAntecedents() {
+        assertEquals(NiveauAcces.GERER, Droit.ANTECEDENTS.niveauPour(TypeRole.MEDECIN));
+        assertEquals(NiveauAcces.AUCUN, Droit.ANTECEDENTS.niveauPour(TypeRole.SECRETAIRE));
+        assertEquals(NiveauAcces.AUCUN, Droit.ANTECEDENTS.niveauPour(TypeRole.ADMINISTRATEUR));
     }
 }

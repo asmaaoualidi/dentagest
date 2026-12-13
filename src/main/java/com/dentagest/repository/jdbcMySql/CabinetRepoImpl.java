@@ -25,21 +25,30 @@ public class CabinetRepoImpl implements CabinetRepo {
     @Override
     public List<Cabinet> findAll() {
         List<Cabinet> cabinets = new ArrayList<>();
-        try (PreparedStatement ps = connection.prepareStatement(SELECT + " ORDER BY id");
+        try (PreparedStatement ps = connection.prepareStatement(SELECT + " ORDER BY nom");
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 cabinets.add(versCabinet(rs));
             }
         } catch (SQLException e) {
-            throw new RepositoryException("Erreur pendant la lecture du cabinet", e);
+            throw new RepositoryException("Erreur pendant la lecture des cabinets", e);
         }
         return cabinets;
     }
 
     @Override
-    public Cabinet findUnique() {
-        List<Cabinet> cabinets = findAll();
-        return cabinets.isEmpty() ? null : cabinets.get(0);
+    public boolean existsByIce(String ice, Long idExclu) {
+        String sql = "SELECT COUNT(*) FROM cabinet WHERE ice = ? AND id <> ?";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setString(1, ice);
+            ps.setLong(2, idExclu == null ? -1 : idExclu); // -1 : aucun cabinet n'a cet id
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getInt(1) > 0;
+            }
+        } catch (SQLException e) {
+            throw new RepositoryException("Erreur pendant la vérification de l'ICE", e);
+        }
     }
 
     @Override

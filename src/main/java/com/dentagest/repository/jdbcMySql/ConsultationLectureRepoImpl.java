@@ -9,13 +9,13 @@ public class ConsultationLectureRepoImpl extends BaseRepo implements Consultatio
     /** Total des actes d'une consultation = somme des prix appliqués. */
     @Override
     public BigDecimal totalActes(Long idConsultation) {
-        return sql(() -> Jdbc.sum(cx(), "SELECT SUM(prixApplique) FROM ConsultationActe WHERE consultation_id = ?",
+        return sql(() -> Jdbc.sum(cx(), "SELECT SUM(prixApplique) FROM consultation_acte WHERE consultation_id = ?",
                 idConsultation));
     }
 
     @Override
     public Long dossierDeConsultation(Long idConsultation) {
-        return sql(() -> Jdbc.queryOne(cx(), "SELECT dossier_id FROM Consultation WHERE id = ?",
+        return sql(() -> Jdbc.queryOne(cx(), "SELECT dossier_id FROM consultation WHERE id = ?",
                 rs -> rs.getLong(1), idConsultation).orElse(null));
     }
 }

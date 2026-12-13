@@ -22,7 +22,7 @@ public class UserFormValidatorImpl implements UserFormValidator {
             erreurs.put("formulaire", "Le formulaire est vide.");
             return erreurs;
         }
-        validerChampsCommuns(erreurs, r.nom(), r.prenom(), r.login(), r.telephone(), r.idRole());
+        validerChampsCommuns(erreurs, r.nom(), r.prenom(), r.login(), r.telephone(), r.idRole(), r.idCabinet());
         // À la création, le mot de passe est obligatoire.
         ReglesSaisie.obligatoire(erreurs, "motDePasse", r.motDePasse(), "Le mot de passe");
         if (!erreurs.containsKey("motDePasse")) {
@@ -42,7 +42,7 @@ public class UserFormValidatorImpl implements UserFormValidator {
         if (r.idUser() == null) {
             erreurs.put("formulaire", "Aucun compte sélectionné.");
         }
-        validerChampsCommuns(erreurs, r.nom(), r.prenom(), r.login(), r.telephone(), r.idRole());
+        validerChampsCommuns(erreurs, r.nom(), r.prenom(), r.login(), r.telephone(), r.idRole(), r.idCabinet());
         // En modification, le mot de passe est facultatif : vide = inchangé.
         if (!ReglesSaisie.estVide(r.nouveauMotDePasse())) {
             validerMotDePasse(erreurs, r.nouveauMotDePasse());
@@ -52,7 +52,7 @@ public class UserFormValidatorImpl implements UserFormValidator {
     }
 
     private void validerChampsCommuns(Map<String, String> erreurs, String nom, String prenom,
-                                      String login, String telephone, Long idRole) {
+                                      String login, String telephone, Long idRole, Long idCabinet) {
         ReglesSaisie.nomPropre(erreurs, "nom", nom, "Le nom");
         ReglesSaisie.nomPropre(erreurs, "prenom", prenom, "Le prénom");
         ReglesSaisie.obligatoire(erreurs, "login", login, "Le login");
@@ -63,6 +63,10 @@ public class UserFormValidatorImpl implements UserFormValidator {
         // CA-03 : chaque compte possède exactement un rôle.
         if (idRole == null) {
             erreurs.put("role", "Le rôle est obligatoire.");
+        }
+        // Plusieurs cabinets : chaque utilisateur travaille dans un cabinet.
+        if (idCabinet == null) {
+            erreurs.put("cabinet", "Le cabinet est obligatoire.");
         }
     }
 
