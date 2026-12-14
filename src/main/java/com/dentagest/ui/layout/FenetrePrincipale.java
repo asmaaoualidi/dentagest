@@ -36,6 +36,7 @@ import java.util.List;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
+import com.dentagest.ui.view.DossierMedicalPanel;
 
 /**
  * Fenêtre principale : menu latéral (filtré par rôle) + en-tête + page affichée.
@@ -142,6 +143,13 @@ public class FenetrePrincipale extends JFrame {
                         contexte.getControleAcces());
             case "ANTECEDENTS":
                 return new AntecedentsView(contexte.getAntecedentController());
+
+            case "DOSSIERS": {
+                DossierMedicalPanel vue = new DossierMedicalPanel();
+                chargeurs.put(entree.page(), vue::charger);
+                return vue;
+            }
+
             case "ACTES":
                 return new ActesView(contexte.getActController(), contexte.getControleAcces());
             case "MEDICAMENTS":
