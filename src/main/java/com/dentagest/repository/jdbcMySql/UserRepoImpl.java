@@ -119,8 +119,8 @@ public class UserRepoImpl implements UserRepo {
     /** Modifie les informations du compte (le mot de passe a sa propre méthode). */
     @Override
     public boolean update(User user) {
-        String sql = "UPDATE `user` SET nom = ?, prenom = ?, login = ?, telephone = ?, statut = ?, role_id = ? "
-                + "WHERE id = ?";
+        String sql = "UPDATE `user` SET nom = ?, prenom = ?, login = ?, telephone = ?, statut = ?, role_id = ?, "
+                + "cabinet_id = ? WHERE id = ?";
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             ps.setString(1, user.getNom());
             ps.setString(2, user.getPrenom());
@@ -128,7 +128,12 @@ public class UserRepoImpl implements UserRepo {
             ps.setString(4, user.getTelephone());
             ps.setString(5, user.getStatut().name());
             ps.setLong(6, user.getRole().getIdRole());
-            ps.setLong(7, user.getIdUser());
+            if (user.getIdCabinet() == null) {
+                ps.setNull(7, Types.BIGINT);
+            } else {
+                ps.setLong(7, user.getIdCabinet());
+            }
+            ps.setLong(8, user.getIdUser());
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             throw new RepositoryException("Erreur pendant la modification du compte " + user.getIdUser(), e);

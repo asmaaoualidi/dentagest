@@ -19,25 +19,45 @@ USE dentagest;
 -- -----------------------------------------------------------------------------
 -- Suppression des tables (les autres modules ajoutent leurs DROP ICI, au-dessus)
 -- -----------------------------------------------------------------------------
+-- Module 4 (ordre : une table est supprimée avant celles qu'elle référence).
+DROP TABLE IF EXISTS Depense;
+DROP TABLE IF EXISTS Paiement;
+DROP TABLE IF EXISTS Facture;
+DROP TABLE IF EXISTS SituationFinanciere;
+DROP TABLE IF EXISTS Charge;
+DROP TABLE IF EXISTS Caisse;
+
 DROP TABLE IF EXISTS certificat;
 DROP TABLE IF EXISTS prescription;
 DROP TABLE IF EXISTS ordonnance;
+DROP TABLE IF EXISTS rendez_vous;
 DROP TABLE IF EXISTS consultation_acte;
 DROP TABLE IF EXISTS consultation;
+
+-- MODULE 2 : suppression des tables
+DROP TABLE IF EXISTS patient_antecedent;
+DROP TABLE IF EXISTS rendez_vous;
+DROP TABLE IF EXISTS antecedent;
+DROP TABLE IF EXISTS dossiermedical;
+
 DROP TABLE IF EXISTS medicament;
 DROP TABLE IF EXISTS act;
+DROP TABLE IF EXISTS patient_antecedent;
+DROP TABLE IF EXISTS antecedent;
 DROP TABLE IF EXISTS medecin;
 DROP TABLE IF EXISTS `user`;
 DROP TABLE IF EXISTS role;
 DROP TABLE IF EXISTS cabinet;
 DROP TABLE IF EXISTS patient;
 
+
 -- =============================================================================
--- MODULE 1 : Utilisateurs, cabinet et patients (Sara Moudnib)
--- Tables du dictionnaire de données : Cabinet, Role, User, Medecin, Patient
+-- MODULE 1 : Utilisateurs, cabinets, patients et antécédents (Sara Moudnib)
+-- Tables du dictionnaire de données : Cabinet, Role, User, Medecin, Patient,
+-- Antecedent, PatientAntecedent (antécédents repris après les remarques du professeur)
 -- =============================================================================
 
--- Un seul cabinet dans la version 1.0 (BF-05, CA-05).
+-- Cabinets (BF-05). Remarque du professeur : plusieurs cabinets possibles. ICE unique.
 CREATE TABLE cabinet (
     id          BIGINT       NOT NULL AUTO_INCREMENT,
     nom         VARCHAR(100) NOT NULL,
@@ -45,7 +65,8 @@ CREATE TABLE cabinet (
     telephone   VARCHAR(20)  NOT NULL,
     email       VARCHAR(100),
     ice         VARCHAR(30)  NOT NULL,
-    CONSTRAINT pk_cabinet PRIMARY KEY (id)
+    CONSTRAINT pk_cabinet PRIMARY KEY (id),
+    CONSTRAINT uk_cabinet_ice UNIQUE (ice)
 );
 
 -- Les trois rôles (BF-03). « nom » prend une valeur de l'énumération Java TypeRole.
@@ -105,18 +126,42 @@ CREATE TABLE patient (
 -- Index pour une recherche rapide par nom et prénom (CA-07, BNF-04). Le CIN a déjà un index (UNIQUE).
 CREATE INDEX idx_patient_nom_prenom ON patient (nom, prenom);
 
+-- Liste de référence des antécédents (BF-11). CA-11 : un antécédent n'y est enregistré qu'une fois.
+CREATE TABLE antecedent (
+    id        BIGINT       NOT NULL AUTO_INCREMENT,
+    nom       VARCHAR(100) NOT NULL,
+    categorie VARCHAR(50)  NOT NULL,
+    CONSTRAINT pk_antecedent PRIMARY KEY (id),
+    CONSTRAINT uk_antecedent_nom UNIQUE (nom),
+    CONSTRAINT chk_antecedent_categorie
+        CHECK (categorie IN ('MALADIE', 'ALLERGIE', 'TRAITEMENT', 'CHIRURGIE', 'HABITUDE'))
+);
+
+-- Table de jointure PatientAntecedent (relation plusieurs-à-plusieurs).
+-- CA-11 : un même antécédent peut être associé à plusieurs patients.
+-- La clé primaire composée empêche d'associer deux fois le même antécédent au même patient.
+CREATE TABLE patient_antecedent (
+    patient_id    BIGINT NOT NULL,
+    antecedent_id BIGINT NOT NULL,
+    CONSTRAINT pk_patient_antecedent PRIMARY KEY (patient_id, antecedent_id),
+    CONSTRAINT fk_pa_patient    FOREIGN KEY (patient_id)    REFERENCES patient (id),
+    CONSTRAINT fk_pa_antecedent FOREIGN KEY (antecedent_id) REFERENCES antecedent (id)
+);
+
 -- -----------------------------------------------------------------------------
 -- Données de test du module 1
 -- -----------------------------------------------------------------------------
 
 INSERT INTO cabinet (id, nom, adresse, telephone, email, ice) VALUES
     (1, 'Cabinet Dentaire DentaGest', '12 avenue Mohammed V, Rabat', '0537000000',
-     'contact@dentagest.ma', '001234567000089');
+     'contact@dentagest.ma', '001234567000089'),
+    (2, 'Cabinet Dentaire DentaGest Salé', '45 boulevard Hassan II, Salé', '0537800000',
+     'sale@dentagest.ma', '001234567000097');
 
 INSERT INTO role (id, nom, description) VALUES
-    (1, 'ADMINISTRATEUR', 'Gère les comptes, le cabinet, les catalogues et les finances'),
-    (2, 'MEDECIN',        'Dossiers médicaux, consultations, ordonnances et certificats'),
-    (3, 'SECRETAIRE',     'Patients, rendez-vous, factures et paiements');
+    (1, 'ADMINISTRATEUR', 'Gère les comptes et les cabinets'),
+    (2, 'MEDECIN',        'Antécédents, consultations, ordonnances, catalogues, charges et dépenses'),
+    (3, 'SECRETAIRE',     'Patients, rendez-vous, factures, paiements et caisse');
 
 -- Comptes de démonstration (mots de passe hachés avec PBKDF2) :
 --   k.alaoui       / Admin@2026       (administrateur)
@@ -124,6 +169,7 @@ INSERT INTO role (id, nom, description) VALUES
 --   dr.benjelloun  / Medecin@2026     (médecin)
 --   n.idrissi      / Secretaire@2026  (secrétaire)
 --   h.mansouri     / Secretaire@2026  (secrétaire, compte DÉSACTIVÉ pour tester CA-02)
+--   r.chami        / Secretaire@2026  (secrétaire du second cabinet, à Salé)
 INSERT INTO `user` (id, nom, prenom, login, motDePasse, telephone, statut, role_id, cabinet_id) VALUES
     (1, 'Alaoui', 'Karim', 'k.alaoui',
      'pbkdf2$65536$61RZpbF4f8kNGpE32brdRQ==$PpzA/peHmpkMqql/weo8+0er77gXNAFn6ZYMo+YBCTQ=',
@@ -139,7 +185,10 @@ INSERT INTO `user` (id, nom, prenom, login, motDePasse, telephone, statut, role_
      '0661000004', 'ACTIF', 3, 1),
     (5, 'Mansouri', 'Hind', 'h.mansouri',
      'pbkdf2$65536$KQrCKvq7PiXGg+eZ5PetxA==$AXbetE6RopCQ+kWrKjjlIexlNojEIti3mzeq/pQ1kME=',
-     '0661000005', 'DESACTIVE', 3, 1);
+     '0661000005', 'DESACTIVE', 3, 1),
+    (6, 'Chami', 'Rania', 'r.chami',
+     'pbkdf2$65536$KQrCKvq7PiXGg+eZ5PetxA==$AXbetE6RopCQ+kWrKjjlIexlNojEIti3mzeq/pQ1kME=',
+     '0661000006', 'ACTIF', 3, 2);
 
 INSERT INTO medecin (id, specialite, numeroOrdre) VALUES
     (2, 'Orthodontie',      'ODM-RBT-10452'),
@@ -171,6 +220,67 @@ INSERT INTO patient (cin, nom, prenom, dateNaissance, sexe, telephone, adresse) 
 -- =============================================================================
 -- MODULE 2 : Dossier médical, antécédents et rendez-vous (Mohamed Abbad)
 -- =============================================================================
+
+-- =========================================
+-- DOSSIER MEDICAL
+-- Un dossier médical par patient
+-- =========================================
+
+CREATE TABLE dossiermedical (
+                                id BIGINT NOT NULL AUTO_INCREMENT,
+                                patient_id BIGINT NOT NULL,
+                                date_creation DATE NOT NULL,
+                                observations TEXT,
+
+                                CONSTRAINT pk_dossiermedical PRIMARY KEY (id),
+                                CONSTRAINT uq_dossier_patient UNIQUE (patient_id),
+                                CONSTRAINT fk_dossier_patient
+                                    FOREIGN KEY (patient_id) REFERENCES patient(id)
+);
+
+
+-- =========================================
+-- CATALOGUE DES ANTECEDENTS
+-- =========================================
+
+
+-- =========================================
+-- ANTECEDENTS ASSOCIES AUX PATIENTS
+-- =========================================
+
+CREATE TABLE patient_antecedent (
+                                    id BIGINT NOT NULL AUTO_INCREMENT,
+                                    patient_id BIGINT NOT NULL,
+                                    antecedent_id BIGINT NOT NULL,
+                                    date_ajout DATE NOT NULL,
+                                    details TEXT,
+
+                                    CONSTRAINT pk_patient_antecedent PRIMARY KEY (id),
+
+                                    CONSTRAINT fk_pa_patient
+                                        FOREIGN KEY (patient_id) REFERENCES patient(id),
+
+                                    CONSTRAINT fk_pa_antecedent
+                                        FOREIGN KEY (antecedent_id) REFERENCES antecedent(id),
+
+                                    CONSTRAINT uq_patient_antecedent
+                                        UNIQUE (patient_id, antecedent_id)
+);
+
+
+
+-- =========================================
+-- DOSSIERS DE TEST
+-- Nécessaires aux consultations de test
+-- =========================================
+
+INSERT INTO dossiermedical
+(id, patient_id, date_creation, observations)
+VALUES
+    (1, 1, '2026-11-01', 'Dossier médical de test'),
+    (2, 2, '2026-11-01', 'Dossier médical de test'),
+    (3, 3, '2026-11-01', 'Dossier médical de test');
+
 
 -- MODULE 2 : RENDEZ-VOUS
 

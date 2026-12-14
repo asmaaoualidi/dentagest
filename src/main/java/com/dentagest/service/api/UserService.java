@@ -1,5 +1,6 @@
 package com.dentagest.service.api;
 
+import com.dentagest.dto.cabinet.CabinetDto;
 import com.dentagest.dto.utilisateur.RoleDto;
 import com.dentagest.dto.utilisateur.UserCreateRequest;
 import com.dentagest.dto.utilisateur.UserDto;
@@ -31,6 +32,9 @@ public interface UserService {
     UserDto activer(Long idUser);
 
     List<RoleDto> listerRoles();
+
+    /** Cabinets proposés dans la liste déroulante du formulaire utilisateur. */
+    List<CabinetDto> listerCabinets();
 
     /**
      * Comptes actifs proposés dans la fenêtre de simulation de session.

@@ -8,7 +8,7 @@ import javax.swing.table.AbstractTableModel;
 
 /**
  * Modèle du tableau E-02 : CIN, nom, prénom, naissance, téléphone.
- * La colonne « Médecin traitant » de la maquette sera ajoutée au sprint 3 avec le dossier médical (Mohamed).
+ * La colonne « Médecin traitant » de la maquette sera ajoutée avec le dossier médical, en fin de projet.
  */
 public class PatientTableModel extends AbstractTableModel {
 

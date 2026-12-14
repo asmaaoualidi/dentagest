@@ -6,6 +6,7 @@ import com.dentagest.domain.Role;
 import com.dentagest.domain.StatutCompte;
 import com.dentagest.domain.TypeRole;
 import com.dentagest.domain.User;
+import com.dentagest.dto.cabinet.CabinetDto;
 import com.dentagest.dto.utilisateur.RoleDto;
 import com.dentagest.dto.utilisateur.UserCreateRequest;
 import com.dentagest.dto.utilisateur.UserDto;
@@ -24,6 +25,7 @@ import com.dentagest.service.api.UserFormValidator;
 import com.dentagest.service.api.UserService;
 import com.dentagest.service.transaction.JdbcTransactionManager;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -86,6 +88,7 @@ public class UserServiceImpl implements UserService {
         Role role = roleChoisi(r.idRole());
         Map<String, String> erreurs = validator.valider(r, role == null ? null : role.getNom());
         verifierUnicite(erreurs, r.login(), r.numeroOrdre(), role, null);
+        verifierCabinet(erreurs, r.idCabinet());
         if (!erreurs.isEmpty()) {
             throw new ValidationException(erreurs);
         }
@@ -107,7 +110,7 @@ public class UserServiceImpl implements UserService {
         compte.setTelephone(telephoneNettoye(r.telephone()));
         compte.setStatut(StatutCompte.ACTIF);
         compte.setRole(role);
-        compte.setIdCabinet(idCabinetUnique());
+        compte.setIdCabinet(r.idCabinet());
 
         // Transaction : la ligne user et la ligne medecin sont créées ensemble ou pas du tout.
         User cree = transactions.executer(() -> {
@@ -127,6 +130,7 @@ public class UserServiceImpl implements UserService {
         Map<String, String> erreurs = validator.valider(r, role == null ? null : role.getNom());
         if (r != null && r.idUser() != null) {
             verifierUnicite(erreurs, r.login(), r.numeroOrdre(), role, r.idUser());
+            verifierCabinet(erreurs, r.idCabinet());
         }
         if (!erreurs.isEmpty()) {
             throw new ValidationException(erreurs);
@@ -139,6 +143,7 @@ public class UserServiceImpl implements UserService {
         existant.setLogin(r.login().trim());
         existant.setTelephone(telephoneNettoye(r.telephone()));
         existant.setRole(role);
+        existant.setIdCabinet(r.idCabinet());
 
         boolean etaitMedecin = medecinRepo.existsById(existant.getIdUser());
         boolean devientMedecin = role.getNom() == TypeRole.MEDECIN;
@@ -196,6 +201,17 @@ public class UserServiceImpl implements UserService {
             roles.add(new RoleDto(role.getIdRole(), role.getNom(), role.getDescription()));
         }
         return roles;
+    }
+
+    @Override
+    public List<CabinetDto> listerCabinets() {
+        controleAcces.verifierGestion(Droit.COMPTES);
+        List<CabinetDto> cabinets = new ArrayList<>();
+        for (Cabinet c : cabinetRepo.findAll()) {
+            cabinets.add(new CabinetDto(c.getIdCabinet(), c.getNom(), c.getAdresse(), c.getTelephone(),
+                    c.getEmail(), c.getIce()));
+        }
+        return cabinets;
     }
 
     @Override
@@ -261,9 +277,11 @@ public class UserServiceImpl implements UserService {
         return user;
     }
 
-    private Long idCabinetUnique() {
-        Cabinet cabinet = cabinetRepo.findUnique();
-        return cabinet == null ? null : cabinet.getIdCabinet();
+    /** Le cabinet choisi doit exister (plusieurs cabinets possibles). */
+    private void verifierCabinet(Map<String, String> erreurs, Long idCabinet) {
+        if (!erreurs.containsKey("cabinet") && idCabinet != null && cabinetRepo.findById(idCabinet) == null) {
+            erreurs.put("cabinet", "Le cabinet choisi n'existe pas.");
+        }
     }
 
     private String telephoneNettoye(String telephone) {
@@ -271,15 +289,29 @@ public class UserServiceImpl implements UserService {
     }
 
     private List<UserDto> versDtos(List<User> users) {
+        // Les noms des cabinets sont lus une seule fois, pas une fois par compte.
+        Map<Long, String> nomsCabinets = nomsDesCabinets();
         List<UserDto> dtos = new ArrayList<>();
         for (User user : users) {
-            dtos.add(versDto(user));
+            dtos.add(versDto(user, nomsCabinets));
         }
         return dtos;
     }
 
-    /** Conversion entité → DTO : le hash du mot de passe ne sort jamais du service. */
+    private Map<Long, String> nomsDesCabinets() {
+        Map<Long, String> noms = new HashMap<>();
+        for (Cabinet cabinet : cabinetRepo.findAll()) {
+            noms.put(cabinet.getIdCabinet(), cabinet.getNom());
+        }
+        return noms;
+    }
+
     private UserDto versDto(User user) {
+        return versDto(user, nomsDesCabinets());
+    }
+
+    /** Conversion entité → DTO : le hash du mot de passe ne sort jamais du service. */
+    private UserDto versDto(User user, Map<Long, String> nomsCabinets) {
         String specialite = null;
         String numeroOrdre = null;
         if (user instanceof Medecin) {
@@ -289,6 +321,6 @@ public class UserServiceImpl implements UserService {
         }
         return new UserDto(user.getIdUser(), user.getNom(), user.getPrenom(), user.getLogin(),
                 user.getTelephone(), user.getStatut(), user.getRole().getIdRole(), user.getTypeRole(),
-                specialite, numeroOrdre);
+                user.getIdCabinet(), nomsCabinets.get(user.getIdCabinet()), specialite, numeroOrdre);
     }
 }

@@ -58,7 +58,7 @@ public class UtilisateursView extends JPanel {
         titres.setLayout(new BoxLayout(titres, BoxLayout.Y_AXIS));
         titres.setOpaque(false);
         titres.add(Theme.titre("Utilisateurs"));
-        titres.add(Theme.sousTitre("Comptes, rôle unique et statut de chaque utilisateur du cabinet"));
+        titres.add(Theme.sousTitre("Comptes, rôle unique, cabinet et statut de chaque utilisateur"));
         entete.add(titres, BorderLayout.WEST);
 
         BoutonArrondi nouveau = new BoutonArrondi("+ Nouvel utilisateur", BoutonArrondi.Style.PRINCIPAL);
