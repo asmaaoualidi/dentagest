@@ -22,6 +22,7 @@ import com.dentagest.ui.cabinet.CabinetView;
 import com.dentagest.ui.consultation.ConsultationsView;
 import com.dentagest.ui.medicament.MedicamentsView;
 import com.dentagest.ui.patient.PatientsView;
+import com.dentagest.ui.session.ChangerMotDePasseDialog;
 import com.dentagest.ui.utilisateur.UtilisateursView;
 import com.dentagest.ui.theme.LogoDentaGest;
 import com.dentagest.ui.theme.Theme;
@@ -48,7 +49,7 @@ public class FenetrePrincipale extends JFrame {
     /** Toutes les pages de l'application, avec le droit nécessaire et le responsable. */
     private static final List<EntreeMenu> TOUTES_LES_PAGES = List.of(
             new EntreeMenu("UTILISATEURS", "Utilisateurs", Droit.COMPTES, true, "Sara Moudnib"),
-            new EntreeMenu("CABINET", "Cabinet", Droit.CABINET, true, "Sara Moudnib"),
+            new EntreeMenu("CABINET", "Cabinets", Droit.CABINET, true, "Sara Moudnib"),
             new EntreeMenu("PATIENTS", "Patients", Droit.PATIENTS, false, "Sara Moudnib"),
             new EntreeMenu("ANTECEDENTS", "Antécédents", Droit.ANTECEDENTS, true, "Sara Moudnib"),
             new EntreeMenu("DOSSIERS", "Dossiers médicaux", Droit.DOSSIER_MEDICAL, false, "Mohamed Abbad"),
@@ -71,7 +72,7 @@ public class FenetrePrincipale extends JFrame {
     /** Actions de rafraîchissement des pages, lancées à chaque affichage. */
     private final Map<String, Runnable> chargeurs = new HashMap<>();
 
-    public FenetrePrincipale(ApplicationContext contexte, Runnable changerProfil) {
+    public FenetrePrincipale(ApplicationContext contexte, Runnable seDeconnecter) {
         super("DentaGest — Gestion du cabinet dentaire");
         this.contexte = contexte;
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -86,10 +87,12 @@ public class FenetrePrincipale extends JFrame {
         }
 
         JPanel droite = new JPanel(new BorderLayout());
-        droite.add(new EnTete(() -> {
-            dispose();
-            changerProfil.run();
-        }), BorderLayout.NORTH);
+        droite.add(new EnTete(
+                () -> new ChangerMotDePasseDialog(this, contexte.getAuthController()).setVisible(true),
+                () -> {
+                    dispose();
+                    seDeconnecter.run();
+                }), BorderLayout.NORTH);
         droite.add(zonePages, BorderLayout.CENTER);
 
         getContentPane().setLayout(new BorderLayout());

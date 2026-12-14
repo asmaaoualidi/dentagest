@@ -14,6 +14,7 @@ import com.dentagest.dto.utilisateur.UserUpdateRequest;
 import com.dentagest.exceptions.ServiceException;
 import com.dentagest.exceptions.ValidationException;
 import com.dentagest.repository.api.CabinetRepo;
+import com.dentagest.repository.api.JetonConnexionRepo;
 import com.dentagest.repository.api.MedecinRepo;
 import com.dentagest.repository.api.RoleRepo;
 import com.dentagest.repository.api.UserRepo;
@@ -43,11 +44,12 @@ public class UserServiceImpl implements UserService {
     private final PasswordEncoder passwordEncoder;
     private final ControleAcces controleAcces;
     private final JdbcTransactionManager transactions;
+    private final JetonConnexionRepo jetonRepo;
 
     public UserServiceImpl(UserRepo userRepo, RoleRepo roleRepo, MedecinRepo medecinRepo,
                            CabinetRepo cabinetRepo, UserFormValidator validator,
                            PasswordEncoder passwordEncoder, ControleAcces controleAcces,
-                           JdbcTransactionManager transactions) {
+                           JdbcTransactionManager transactions, JetonConnexionRepo jetonRepo) {
         this.userRepo = userRepo;
         this.roleRepo = roleRepo;
         this.medecinRepo = medecinRepo;
@@ -56,6 +58,7 @@ public class UserServiceImpl implements UserService {
         this.passwordEncoder = passwordEncoder;
         this.controleAcces = controleAcces;
         this.transactions = transactions;
+        this.jetonRepo = jetonRepo;
     }
 
     @Override
@@ -152,6 +155,9 @@ public class UserServiceImpl implements UserService {
             userRepo.update(existant);
             if (!ReglesSaisie.estVide(r.nouveauMotDePasse())) {
                 userRepo.updateMotDePasse(existant.getIdUser(), passwordEncoder.encoder(r.nouveauMotDePasse()));
+                // Mot de passe remplacé par l'administrateur : « Se souvenir de moi » est annulé
+                // sur tous les postes de ce compte. L'utilisateur devra saisir le nouveau mot de passe.
+                jetonRepo.deleteByUser(existant.getIdUser());
             }
             // Héritage User → Medecin : la ligne medecin suit le rôle choisi.
             if (devientMedecin) {

@@ -1,4 +1,3 @@
-
 package com.dentagest.domain;
 
 import java.time.LocalDate;

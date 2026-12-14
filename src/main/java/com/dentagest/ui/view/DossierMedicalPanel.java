@@ -165,9 +165,9 @@ public class DossierMedicalPanel extends JPanel {
         comboAntecedents.removeAllItems();
 
         String sql = """
-                SELECT id, libelle, categorie
+                SELECT id, nom AS libelle, categorie
                 FROM antecedent
-                ORDER BY libelle
+                ORDER BY nom
                 """;
 
         try (PreparedStatement ps = connection.prepareStatement(sql);
@@ -315,7 +315,7 @@ public class DossierMedicalPanel extends JPanel {
         modele.setRowCount(0);
 
         String sql = """
-                SELECT pa.id, a.libelle, a.categorie,
+                SELECT pa.id, a.nom AS libelle, a.categorie,
                        pa.date_ajout, pa.details
                 FROM patient_antecedent pa
                 INNER JOIN antecedent a
