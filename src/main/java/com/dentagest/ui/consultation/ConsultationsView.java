@@ -158,7 +158,7 @@ public class ConsultationsView extends JPanel {
         boutonOrdonnance.addActionListener(e -> etablirOrdonnance());
         boutonCertificat.addActionListener(e -> etablirCertificat());
         boutonDocuments.addActionListener(e -> voirDocuments());
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        JPanel actions = new JPanel(new GridLayout(2, 4, 10, 10));
         actions.setOpaque(false);
         for (BoutonArrondi b : List.of(boutonNouvelle, boutonModifier, boutonAjouterActe, boutonRetirerActe,
                 boutonOrdonnance, boutonCertificat, boutonDocuments)) {
