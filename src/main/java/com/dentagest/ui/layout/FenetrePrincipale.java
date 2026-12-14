@@ -1,6 +1,19 @@
 package com.dentagest.ui.layout;
 
 import com.dentagest.config.ApplicationContext;
+import com.dentagest.securite.UtilisateurCourant;
+import com.dentagest.ui.controller.CaisseController;
+import com.dentagest.ui.controller.ChargesDepensesController;
+import com.dentagest.ui.controller.FacturePaiementController;
+import com.dentagest.ui.controller.SituationFinanciereController;
+import com.dentagest.ui.view.AgendaPanel;
+import com.dentagest.ui.view.CaissePanel;
+import com.dentagest.ui.view.CalendrierPanel;
+import com.dentagest.ui.view.ChargesDepensesPanel;
+import com.dentagest.ui.view.FacturePaiementPanel;
+import com.dentagest.ui.view.SituationFinancierePanel;
+import java.util.HashMap;
+import java.util.Map;
 import com.dentagest.securite.ControleAcces;
 import com.dentagest.securite.Droit;
 import com.dentagest.ui.acte.ActesView;
@@ -56,6 +69,8 @@ public class FenetrePrincipale extends JFrame {
     private final CardLayout pages = new CardLayout();
     private final JPanel zonePages = new JPanel(pages);
     private final MenuLateral menu;
+    /** Actions de rafraîchissement des pages, lancées à chaque affichage. */
+    private final Map<String, Runnable> chargeurs = new HashMap<>();
 
     public FenetrePrincipale(ApplicationContext contexte, Runnable seDeconnecter) {
         super("DentaGest — Gestion du cabinet dentaire");
@@ -93,6 +108,10 @@ public class FenetrePrincipale extends JFrame {
     private void afficher(String page) {
         pages.show(zonePages, page);
         menu.activer(page);
+        Runnable charger = chargeurs.get(page);
+        if (charger != null) {
+            charger.run();
+        }
     }
 
     /** Garde seulement les pages que le rôle courant peut ouvrir. */
@@ -129,9 +148,60 @@ public class FenetrePrincipale extends JFrame {
                 return new MedicamentsView(contexte.getMedicamentController(), contexte.getControleAcces());
             case "CONSULTATIONS":
                 return new ConsultationsView(contexte);
+            case "RENDEZ_VOUS": {
+                // Écran de Mohamed : gestion des rendez-vous.
+                AgendaPanel vue = new AgendaPanel();
+                chargeurs.put(entree.page(), vue::chargerRendezVous);
+                return vue;
+            }
+            case "AGENDA": {
+                // Écran de Mohamed : calendrier des rendez-vous.
+                CalendrierPanel vue = new CalendrierPanel();
+                chargeurs.put(entree.page(), vue::afficherCalendrier);
+                return vue;
+            }
+            case "FACTURES":
+            case "PAIEMENTS":
+                return pageFacturesPaiements();
+            case "SITUATION": {
+                SituationFinancierePanel vue = new SituationFinancierePanel();
+                new SituationFinanciereController(vue, contexte.situationService(), roleCourant());
+                return vue;
+            }
+            case "CHARGES":
+                return pageCharges(entree.page(), ChargesDepensesPanel.Mode.CHARGES);
+            case "DEPENSES":
+                return pageCharges(entree.page(), ChargesDepensesPanel.Mode.DEPENSES);
+            case "CAISSE": {
+                CaissePanel vue = new CaissePanel();
+                CaisseController controleur = new CaisseController(vue, contexte.caisseService(), roleCourant());
+                chargeurs.put(entree.page(), controleur::charger);
+                return vue;
+            }
             default:
                 return new PageEnConstruction(entree);
         }
+    }
+
+    /** Rôle de la session en cours, au format attendu par les services du module 4. */
+    private String roleCourant() {
+        return UtilisateurCourant.getRole().name();
+    }
+
+    /** Factures et Paiements utilisent le même écran (établir, payer, PDF), une instance par page du menu. */
+    private JComponent pageFacturesPaiements() {
+        FacturePaiementPanel vue = new FacturePaiementPanel();
+        new FacturePaiementController(vue, contexte.factureService(), contexte.paiementService(), roleCourant());
+        return vue;
+    }
+
+    /** Écran Charges ou Dépenses (même contrôleur, une page du menu chacun). */
+    private JComponent pageCharges(String page, ChargesDepensesPanel.Mode mode) {
+        ChargesDepensesPanel vue = new ChargesDepensesPanel(mode);
+        ChargesDepensesController controleur = new ChargesDepensesController(vue,
+                contexte.chargeService(), contexte.depenseService(), roleCourant());
+        chargeurs.put(page, controleur::charger);
+        return vue;
     }
 
     private Image imageLogo() {

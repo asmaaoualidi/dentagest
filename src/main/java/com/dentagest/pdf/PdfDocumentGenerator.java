@@ -2,11 +2,13 @@ package com.dentagest.pdf;
 
 import com.dentagest.dto.cabinet.EnTeteDocumentDto;
 import com.dentagest.exceptions.ServiceException;
+import com.itextpdf.io.image.ImageDataFactory;
 import com.itextpdf.kernel.colors.DeviceRgb;
 import com.itextpdf.kernel.pdf.PdfDocument;
 import com.itextpdf.kernel.pdf.PdfWriter;
 import com.itextpdf.layout.Document;
 import com.itextpdf.layout.element.Cell;
+import com.itextpdf.layout.element.Image;
 import com.itextpdf.layout.element.Paragraph;
 import com.itextpdf.layout.element.Table;
 import com.itextpdf.layout.properties.TextAlignment;
@@ -41,9 +43,28 @@ public final class PdfDocumentGenerator {
      */
     public static void generer(File sortie, EnTeteDocumentDto enTete, String titre, Map<String, String> infos,
                                List<String> colonnes, List<List<String>> lignes, String pied) {
+        generer(sortie, enTete, null, titre, infos, colonnes, lignes, pied);
+    }
+
+    /**
+     * Même chose, avec le logo du cabinet en haut de la page.
+     *
+     * @param logoPng octets d'une image PNG (par exemple LogoPdf.png()) ; null : pas de logo
+     */
+    public static void generer(File sortie, EnTeteDocumentDto enTete, byte[] logoPng, String titre,
+                               Map<String, String> infos, List<String> colonnes, List<List<String>> lignes,
+                               String pied) {
         try (PdfWriter writer = new PdfWriter(sortie);
              PdfDocument pdf = new PdfDocument(writer);
              Document doc = new Document(pdf)) {
+
+            if (logoPng != null) {
+                Image logo = new Image(ImageDataFactory.create(logoPng));
+                logo.scaleToFit(180, 60);
+                logo.setHorizontalAlignment(com.itextpdf.layout.properties.HorizontalAlignment.CENTER);
+                logo.setMarginBottom(8);
+                doc.add(logo);
+            }
 
             if (enTete != null) {
                 doc.add(new Paragraph(enTete.nom()).setBold().setFontSize(20).setFontColor(BLEU)

@@ -1,6 +1,7 @@
 package com.dentagest.dev;
 
 import com.dentagest.config.ApplicationContext;
+import com.dentagest.config.DatabaseConnection;
 import com.dentagest.domain.Charge;
 import com.dentagest.domain.Facture;
 import com.dentagest.domain.ModePaiement;
@@ -13,7 +14,6 @@ import com.dentagest.service.api.DepenseService;
 import com.dentagest.service.api.FactureService;
 import com.dentagest.service.api.PaiementService;
 import com.dentagest.service.api.SituationFinanciereService;
-import com.dentagest.util.DbConnection;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.Statement;
@@ -81,7 +81,7 @@ public class DemoFinance {
 
     /** Test seulement : vide les tables financières pour pouvoir relancer le programme. */
     private static void remettreAZero() {
-        try (Connection c = DbConnection.getConnection(); Statement st = c.createStatement()) {
+        try (Connection c = DatabaseConnection.getConnection(); Statement st = c.createStatement()) {
             st.execute("SET FOREIGN_KEY_CHECKS = 0");
             for (String t : new String[]{"Depense", "Charge", "Paiement", "Facture", "SituationFinanciere"}) {
                 st.execute("TRUNCATE TABLE " + t);

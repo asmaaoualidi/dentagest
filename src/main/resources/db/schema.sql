@@ -19,9 +19,17 @@ USE dentagest;
 -- -----------------------------------------------------------------------------
 -- Suppression des tables (les autres modules ajoutent leurs DROP ICI, au-dessus)
 -- -----------------------------------------------------------------------------
+-- Module 4 (ordre : une table est supprimée avant celles qu'elle référence).
+DROP TABLE IF EXISTS Depense;
+DROP TABLE IF EXISTS Paiement;
+DROP TABLE IF EXISTS Facture;
+DROP TABLE IF EXISTS SituationFinanciere;
+DROP TABLE IF EXISTS Charge;
+DROP TABLE IF EXISTS Caisse;
 DROP TABLE IF EXISTS certificat;
 DROP TABLE IF EXISTS prescription;
 DROP TABLE IF EXISTS ordonnance;
+DROP TABLE IF EXISTS rendez_vous;
 DROP TABLE IF EXISTS consultation_acte;
 DROP TABLE IF EXISTS consultation;
 DROP TABLE IF EXISTS dossiermedical;
@@ -215,30 +223,6 @@ INSERT INTO patient (cin, nom, prenom, dateNaissance, sexe, telephone, adresse) 
     ('SJ990011', 'Bouzidi',    'Karim',   '1966-11-28', 'HOMME', NULL,         'Yacoub El Mansour, Rabat'),
     ('TK101112', 'Hajji',      'Sanae',   '1993-08-16', 'FEMME', '0612345620', NULL);
 
--- Liste de référence des antécédents (BF-11).
-INSERT INTO antecedent (id, nom, categorie) VALUES
-    (1,  'Diabète de type 2',                 'MALADIE'),
-    (2,  'Hypertension artérielle',           'MALADIE'),
-    (3,  'Asthme',                            'MALADIE'),
-    (4,  'Cardiopathie',                      'MALADIE'),
-    (5,  'Allergie à la pénicilline',         'ALLERGIE'),
-    (6,  'Allergie au latex',                 'ALLERGIE'),
-    (7,  'Allergie aux anesthésiques locaux', 'ALLERGIE'),
-    (8,  'Traitement anticoagulant',          'TRAITEMENT'),
-    (9,  'Traitement par bisphosphonates',    'TRAITEMENT'),
-    (10, 'Extraction des dents de sagesse',   'CHIRURGIE'),
-    (11, 'Chirurgie cardiaque',               'CHIRURGIE'),
-    (12, 'Tabagisme',                         'HABITUDE'),
-    (13, 'Bruxisme',                          'HABITUDE');
-
--- Antécédents de quelques patients (CA-11 : l'hypertension concerne deux patients).
-INSERT INTO patient_antecedent (patient_id, antecedent_id) VALUES
-    (1, 1), (1, 5), (1, 12),
-    (2, 3),
-    (3, 2), (3, 8),
-    (5, 4), (5, 8), (5, 11),
-    (13, 1), (13, 2);
-
 -- =============================================================================
 -- MODULE 2 : Dossier médical, antécédents et rendez-vous (Mohamed Abbad)
 -- =============================================================================
@@ -284,6 +268,7 @@ CREATE TABLE IF NOT EXISTS rendez_vous (
     CONSTRAINT fk_rdv_medecin
     FOREIGN KEY (medecin_id) REFERENCES medecin(id)
     );
+
 
 -- =============================================================================
 -- MODULE 3 : Soins (Asmaa Oualidi)
@@ -413,89 +398,124 @@ INSERT INTO prescription (ordonnance_id, medicament_id, quantite, posologie) VAL
 INSERT INTO certificat (consultation_id, dateCertificat, dureeRepos, contenu) VALUES
     (3, '2026-11-15', 2, 'Repos de 2 jours après extraction');
 -- =============================================================================
--- MODULE 4 : Finances (Maryam Khalfaoui)
 -- =============================================================================
--- =====================================================================
--- DentaGest V1.0 - Module 4 : Finances (Maryam Khalfaoui)
--- Script de creation des tables du Module 4.
--- Prerequis : MySQL 8.0.16+ (CHECK). Les tables Cabinet, DossierMedical et
---             Consultation (Modules 1 a 3) doivent exister AVANT ce script.
--- Utilisation : 1) CREATE DATABASE dentagest;  2) USE dentagest;
---               3) tables des Modules 1 a 3  4) ce script  5) donnees_test.sql
--- Valeurs proposees (a valider avec l'encadrant, PV-03) :
---   Facture   : NON_PAYEE | PARTIELLEMENT_PAYEE | PAYEE | ANNULEE
---   Situation : SOLDEE | EN_COURS
---   Mode de paiement : ESPECES | CARTE | CHEQUE | VIREMENT
--- =====================================================================
+-- MODULE 4 : Finances (Maryam Khalfaoui)
+-- Tables : Caisse, SituationFinanciere, Facture, Paiement, Charge, Depense.
+-- Clés BIGINT comme les autres modules (un INT ne peut pas référencer un BIGINT).
+-- Références vers les autres modules : cabinet, dossiermedical, consultation (en minuscules).
+-- Valeurs : Facture NON_PAYEE | PARTIELLEMENT_PAYEE | PAYEE | ANNULEE ;
+--           Situation SOLDEE | EN_COURS ; mode de paiement ESPECES | CARTE | CHEQUE | VIREMENT.
+-- Solde de la caisse = entrées (paiements) - sorties (dépenses).
+-- =============================================================================
 
-CREATE TABLE IF NOT EXISTS Caisse (
-                                      id            INT AUTO_INCREMENT PRIMARY KEY,
-                                      solde         DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+CREATE TABLE Caisse (
+    id            BIGINT        NOT NULL AUTO_INCREMENT,
+    solde         DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     dateOuverture DATE          NOT NULL,
     statut        VARCHAR(20)   NOT NULL DEFAULT 'OUVERTE',
-    cabinet_id    INT           NOT NULL,
+    cabinet_id    BIGINT        NOT NULL,
+    CONSTRAINT pk_caisse PRIMARY KEY (id),
     CONSTRAINT uq_caisse_cabinet UNIQUE (cabinet_id),
-    CONSTRAINT fk_caisse_cabinet FOREIGN KEY (cabinet_id) REFERENCES Cabinet(id)
-    ) ENGINE=InnoDB;
+    CONSTRAINT fk_caisse_cabinet FOREIGN KEY (cabinet_id) REFERENCES cabinet (id)
+);
 
-CREATE TABLE IF NOT EXISTS SituationFinanciere (
-                                                   id           INT AUTO_INCREMENT PRIMARY KEY,
-                                                   montantTotal DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+CREATE TABLE SituationFinanciere (
+    id           BIGINT        NOT NULL AUTO_INCREMENT,
+    montantTotal DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     montantPaye  DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     credit       DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     statut       VARCHAR(20)   NOT NULL DEFAULT 'SOLDEE',
-    dossier_id   INT           NOT NULL,
+    dossier_id   BIGINT        NOT NULL,
+    CONSTRAINT pk_situation PRIMARY KEY (id),
     CONSTRAINT uq_situation_dossier UNIQUE (dossier_id),
-    CONSTRAINT fk_situation_dossier FOREIGN KEY (dossier_id) REFERENCES DossierMedical(id)
-    ) ENGINE=InnoDB;
+    CONSTRAINT ck_situation_statut CHECK (statut IN ('SOLDEE', 'EN_COURS')),
+    CONSTRAINT fk_situation_dossier FOREIGN KEY (dossier_id) REFERENCES dossiermedical (id)
+);
 
-CREATE TABLE IF NOT EXISTS Facture (
-                                       id              INT AUTO_INCREMENT PRIMARY KEY,
-                                       numero          VARCHAR(30)   NOT NULL,
+-- Une consultation produit au plus une facture (RG-06 : UNIQUE).
+CREATE TABLE Facture (
+    id              BIGINT        NOT NULL AUTO_INCREMENT,
+    numero          VARCHAR(30)   NOT NULL,
     dateFacture     DATE          NOT NULL,
     montant         DECIMAL(10,2) NOT NULL,
     statut          VARCHAR(20)   NOT NULL DEFAULT 'NON_PAYEE',
-    situation_id    INT           NOT NULL,
-    consultation_id INT           NOT NULL,
-    CONSTRAINT uq_facture_numero       UNIQUE (numero),
-    CONSTRAINT uq_facture_consultation UNIQUE (consultation_id),   -- RG-06 : une facture max
-    CONSTRAINT ck_facture_montant      CHECK (montant > 0),
-    CONSTRAINT fk_facture_situation    FOREIGN KEY (situation_id)    REFERENCES SituationFinanciere(id),
-    CONSTRAINT fk_facture_consultation FOREIGN KEY (consultation_id) REFERENCES Consultation(id)
-    ) ENGINE=InnoDB;
+    situation_id    BIGINT        NOT NULL,
+    consultation_id BIGINT        NOT NULL,
+    CONSTRAINT pk_facture PRIMARY KEY (id),
+    CONSTRAINT uq_facture_numero UNIQUE (numero),
+    CONSTRAINT uq_facture_consultation UNIQUE (consultation_id),
+    CONSTRAINT ck_facture_montant CHECK (montant > 0),
+    CONSTRAINT ck_facture_statut CHECK (statut IN ('NON_PAYEE', 'PARTIELLEMENT_PAYEE', 'PAYEE', 'ANNULEE')),
+    CONSTRAINT fk_facture_situation FOREIGN KEY (situation_id) REFERENCES SituationFinanciere (id),
+    CONSTRAINT fk_facture_consultation FOREIGN KEY (consultation_id) REFERENCES consultation (id)
+);
 
-CREATE TABLE IF NOT EXISTS Paiement (
-                                        id           INT AUTO_INCREMENT PRIMARY KEY,
-                                        datePaiement DATETIME      NOT NULL,
-                                        montant      DECIMAL(10,2) NOT NULL,
+CREATE TABLE Paiement (
+    id           BIGINT        NOT NULL AUTO_INCREMENT,
+    datePaiement DATETIME      NOT NULL,
+    montant      DECIMAL(10,2) NOT NULL,
     modePaiement VARCHAR(30)   NOT NULL,
-    facture_id   INT           NOT NULL,
-    caisse_id    INT           NOT NULL,
+    facture_id   BIGINT        NOT NULL,
+    caisse_id    BIGINT        NOT NULL,
+    CONSTRAINT pk_paiement PRIMARY KEY (id),
     CONSTRAINT ck_paiement_montant CHECK (montant > 0),
-    CONSTRAINT fk_paiement_facture FOREIGN KEY (facture_id) REFERENCES Facture(id),
-    CONSTRAINT fk_paiement_caisse  FOREIGN KEY (caisse_id)  REFERENCES Caisse(id)
-    ) ENGINE=InnoDB;
+    CONSTRAINT fk_paiement_facture FOREIGN KEY (facture_id) REFERENCES Facture (id),
+    CONSTRAINT fk_paiement_caisse FOREIGN KEY (caisse_id) REFERENCES Caisse (id)
+);
 
-CREATE TABLE IF NOT EXISTS Charge (
-                                      id           INT AUTO_INCREMENT PRIMARY KEY,
-                                      nom          VARCHAR(100)  NOT NULL,
+CREATE TABLE Charge (
+    id           BIGINT        NOT NULL AUTO_INCREMENT,
+    nom          VARCHAR(100)  NOT NULL,
     type         VARCHAR(50)   NOT NULL,
     montantPrevu DECIMAL(10,2) NOT NULL,
     periodicite  VARCHAR(30)   NOT NULL,
-    cabinet_id   INT           NOT NULL,
+    cabinet_id   BIGINT        NOT NULL,
+    CONSTRAINT pk_charge PRIMARY KEY (id),
     CONSTRAINT ck_charge_montant CHECK (montantPrevu > 0),
-    CONSTRAINT fk_charge_cabinet FOREIGN KEY (cabinet_id) REFERENCES Cabinet(id)
-    ) ENGINE=InnoDB;
+    CONSTRAINT fk_charge_cabinet FOREIGN KEY (cabinet_id) REFERENCES cabinet (id)
+);
 
-CREATE TABLE IF NOT EXISTS Depense (
-                                       id           INT AUTO_INCREMENT PRIMARY KEY,
-                                       dateDepense  DATE          NOT NULL,
-                                       montant      DECIMAL(10,2) NOT NULL,
+-- Une dépense est toujours rattachée à une charge (RG-10).
+CREATE TABLE Depense (
+    id           BIGINT        NOT NULL AUTO_INCREMENT,
+    dateDepense  DATE          NOT NULL,
+    montant      DECIMAL(10,2) NOT NULL,
     description  VARCHAR(200),
     modePaiement VARCHAR(30)   NOT NULL,
-    charge_id    INT           NOT NULL,                           -- RG-10 : toujours une charge
-    caisse_id    INT           NOT NULL,
+    charge_id    BIGINT        NOT NULL,
+    caisse_id    BIGINT        NOT NULL,
+    CONSTRAINT pk_depense PRIMARY KEY (id),
     CONSTRAINT ck_depense_montant CHECK (montant > 0),
-    CONSTRAINT fk_depense_charge  FOREIGN KEY (charge_id) REFERENCES Charge(id),
-    CONSTRAINT fk_depense_caisse  FOREIGN KEY (caisse_id) REFERENCES Caisse(id)
-    ) ENGINE=InnoDB;
+    CONSTRAINT fk_depense_charge FOREIGN KEY (charge_id) REFERENCES Charge (id),
+    CONSTRAINT fk_depense_caisse FOREIGN KEY (caisse_id) REFERENCES Caisse (id)
+);
+
+-- ---------- Données de test du module 4 ----------
+-- Caisse ouverte : solde = entrées 800 - sorties 400 = 400 MAD (obligatoire avant le premier paiement).
+INSERT INTO Caisse (id, solde, dateOuverture, statut, cabinet_id) VALUES
+    (1, 400.00, '2026-11-01', 'OUVERTE', 1);
+
+-- Dossiers 1 et 2 (consultations 1 et 2). Dossier 1 : reste 300 ; dossier 2 : soldé.
+INSERT INTO SituationFinanciere (id, montantTotal, montantPaye, credit, statut, dossier_id) VALUES
+    (1, 800.00, 500.00, 300.00, 'EN_COURS', 1),
+    (2, 300.00, 300.00,   0.00, 'SOLDEE',   2);
+
+INSERT INTO Facture (id, numero, dateFacture, montant, statut, situation_id, consultation_id) VALUES
+    (1, 'FAC-2026-0001', '2026-11-10', 800.00, 'PARTIELLEMENT_PAYEE', 1, 1),
+    (2, 'FAC-2026-0002', '2026-11-12', 300.00, 'PAYEE',               2, 2);
+
+INSERT INTO Paiement (datePaiement, montant, modePaiement, facture_id, caisse_id) VALUES
+    ('2026-11-10 10:45:00', 300.00, 'ESPECES', 1, 1),
+    ('2026-11-20 15:10:00', 200.00, 'CARTE',   1, 1),
+    ('2026-11-12 11:15:00', 300.00, 'ESPECES', 2, 1);
+
+INSERT INTO Charge (id, nom, type, montantPrevu, periodicite, cabinet_id) VALUES
+    (1, 'Loyer',       'Local',       3500.00, 'MENSUELLE',  1),
+    (2, 'Électricité', 'Énergie',      650.00, 'MENSUELLE',  1),
+    (3, 'Matériel',    'Fournitures', 1200.00, 'PONCTUELLE', 1);
+
+INSERT INTO Depense (dateDepense, montant, description, modePaiement, charge_id, caisse_id) VALUES
+    ('2026-11-05', 250.00, 'Électricité de novembre',    'VIREMENT', 2, 1),
+    ('2026-11-18', 150.00, 'Gants et consommables',      'ESPECES',  3, 1);
+
+-- Vérification attendue : SELECT solde FROM Caisse;  -- 400.00 = 800 (paiements) - 400 (dépenses)

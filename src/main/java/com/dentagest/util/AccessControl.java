@@ -20,9 +20,9 @@ public final class AccessControl {
         DROITS.put(Action.ENREGISTRER_PAIEMENT, Set.of(SECRETAIRE));
         DROITS.put(Action.CONSULTER_SITUATION, Set.of(SECRETAIRE));
         DROITS.put(Action.EXPORTER_FACTURE_PDF, Set.of(SECRETAIRE));
-        DROITS.put(Action.GERER_CHARGES, Set.of(ADMINISTRATEUR));
-        DROITS.put(Action.ENREGISTRER_DEPENSE, Set.of(ADMINISTRATEUR));
-        DROITS.put(Action.CONSULTER_CAISSE, Set.of(ADMINISTRATEUR));
+        DROITS.put(Action.GERER_CHARGES, Set.of(MEDECIN));
+        DROITS.put(Action.ENREGISTRER_DEPENSE, Set.of(MEDECIN));
+        DROITS.put(Action.CONSULTER_CAISSE, Set.of(SECRETAIRE, MEDECIN));
     }
 
     private AccessControl() {
