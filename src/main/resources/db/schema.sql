@@ -26,13 +26,20 @@ DROP TABLE IF EXISTS Facture;
 DROP TABLE IF EXISTS SituationFinanciere;
 DROP TABLE IF EXISTS Charge;
 DROP TABLE IF EXISTS Caisse;
+
 DROP TABLE IF EXISTS certificat;
 DROP TABLE IF EXISTS prescription;
 DROP TABLE IF EXISTS ordonnance;
 DROP TABLE IF EXISTS rendez_vous;
 DROP TABLE IF EXISTS consultation_acte;
 DROP TABLE IF EXISTS consultation;
+
+-- MODULE 2 : suppression des tables
+DROP TABLE IF EXISTS patient_antecedent;
+DROP TABLE IF EXISTS rendez_vous;
+DROP TABLE IF EXISTS antecedent;
 DROP TABLE IF EXISTS dossiermedical;
+
 DROP TABLE IF EXISTS medicament;
 DROP TABLE IF EXISTS act;
 DROP TABLE IF EXISTS patient_antecedent;
@@ -43,6 +50,7 @@ DROP TABLE IF EXISTS `user`;
 DROP TABLE IF EXISTS role;
 DROP TABLE IF EXISTS cabinet;
 DROP TABLE IF EXISTS patient;
+
 
 -- =============================================================================
 -- MODULE 1 : Utilisateurs, cabinets, patients et antécédents (Sara Moudnib)
@@ -145,11 +153,17 @@ CREATE TABLE antecedent (
 
 -- Table de jointure PatientAntecedent (relation plusieurs-à-plusieurs).
 -- CA-11 : un même antécédent peut être associé à plusieurs patients.
--- La clé primaire composée empêche d'associer deux fois le même antécédent au même patient.
+-- UNIQUE (patient_id, antecedent_id) empêche d'associer deux fois le même antécédent au même patient.
+-- Table commune au module des antécédents (Sara) et à l'écran du dossier médical (Mohamed) :
+-- date_ajout prend la date du jour si elle n'est pas donnée ; details est facultatif.
 CREATE TABLE patient_antecedent (
+    id            BIGINT NOT NULL AUTO_INCREMENT,
     patient_id    BIGINT NOT NULL,
     antecedent_id BIGINT NOT NULL,
-    CONSTRAINT pk_patient_antecedent PRIMARY KEY (patient_id, antecedent_id),
+    date_ajout    DATE   NOT NULL DEFAULT (CURRENT_DATE),
+    details       TEXT,
+    CONSTRAINT pk_patient_antecedent PRIMARY KEY (id),
+    CONSTRAINT uq_patient_antecedent UNIQUE (patient_id, antecedent_id),
     CONSTRAINT fk_pa_patient    FOREIGN KEY (patient_id)    REFERENCES patient (id),
     CONSTRAINT fk_pa_antecedent FOREIGN KEY (antecedent_id) REFERENCES antecedent (id)
 );
@@ -223,6 +237,30 @@ INSERT INTO patient (cin, nom, prenom, dateNaissance, sexe, telephone, adresse) 
     ('SJ990011', 'Bouzidi',    'Karim',   '1966-11-28', 'HOMME', NULL,         'Yacoub El Mansour, Rabat'),
     ('TK101112', 'Hajji',      'Sanae',   '1993-08-16', 'FEMME', '0612345620', NULL);
 
+-- Liste de référence des antécédents (BF-11).
+INSERT INTO antecedent (id, nom, categorie) VALUES
+    (1,  'Diabète de type 2',                 'MALADIE'),
+    (2,  'Hypertension artérielle',           'MALADIE'),
+    (3,  'Asthme',                            'MALADIE'),
+    (4,  'Cardiopathie',                      'MALADIE'),
+    (5,  'Allergie à la pénicilline',         'ALLERGIE'),
+    (6,  'Allergie au latex',                 'ALLERGIE'),
+    (7,  'Allergie aux anesthésiques locaux', 'ALLERGIE'),
+    (8,  'Traitement anticoagulant',          'TRAITEMENT'),
+    (9,  'Traitement par bisphosphonates',    'TRAITEMENT'),
+    (10, 'Extraction des dents de sagesse',   'CHIRURGIE'),
+    (11, 'Chirurgie cardiaque',               'CHIRURGIE'),
+    (12, 'Tabagisme',                         'HABITUDE'),
+    (13, 'Bruxisme',                          'HABITUDE');
+
+-- Antécédents de quelques patients (CA-11 : l'hypertension concerne deux patients).
+INSERT INTO patient_antecedent (patient_id, antecedent_id) VALUES
+    (1, 1), (1, 5), (1, 12),
+    (2, 3),
+    (3, 2), (3, 8),
+    (5, 4), (5, 8), (5, 11),
+    (13, 1), (13, 2);
+
 -- =============================================================================
 -- MODULE 2 : Dossier médical, antécédents et rendez-vous (Mohamed Abbad)
 -- =============================================================================
@@ -268,7 +306,6 @@ CREATE TABLE IF NOT EXISTS rendez_vous (
     CONSTRAINT fk_rdv_medecin
     FOREIGN KEY (medecin_id) REFERENCES medecin(id)
     );
-
 
 -- =============================================================================
 -- MODULE 3 : Soins (Asmaa Oualidi)

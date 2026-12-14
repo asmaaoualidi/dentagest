@@ -9,7 +9,9 @@ import lombok.NoArgsConstructor;
  * CA-11 : un antécédent n'est enregistré qu'une seule fois dans la liste,
  * et peut être associé à plusieurs patients (table de jointure patient_antecedent).
  */
-@Data @NoArgsConstructor @AllArgsConstructor
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class Antecedent {
     private Long idAntecedent;
     private String nom;
