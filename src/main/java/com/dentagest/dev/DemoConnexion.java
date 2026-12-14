@@ -2,12 +2,17 @@ package com.dentagest.dev;
 
 import com.dentagest.config.ApplicationContext;
 import com.dentagest.domain.TypeRole;
+import com.dentagest.dto.utilisateur.UserDto;
+import com.dentagest.dto.utilisateur.UserUpdateRequest;
 import com.dentagest.exceptions.ServiceException;
+import com.dentagest.exceptions.ValidationException;
+import java.util.Map;
 import com.dentagest.repository.jdbcMySql.JetonConnexionRepoImpl;
 import com.dentagest.repository.jdbcMySql.UserRepoImpl;
 import com.dentagest.securite.FichierJetonLocal;
 import com.dentagest.securite.UtilisateurCourant;
 import com.dentagest.service.api.AuthService;
+import com.dentagest.service.api.UserService;
 import com.dentagest.service.impl.AuthServiceImpl;
 import com.dentagest.service.impl.Pbkdf2PasswordEncoder;
 import java.io.IOException;
@@ -26,7 +31,10 @@ import java.sql.SQLException;
  * n'est pas touché. Le programme affiche OK ou ECHEC pour chaque vérification :
  *   - CA-01 : bons identifiants acceptés ; mauvais refusés avec un message générique ;
  *   - CA-02 : un compte désactivé ne peut pas se connecter ;
- *   - « Se souvenir de moi » : jeton créé, session rouverte au lancement suivant, jeton supprimé à la déconnexion.
+ *   - « Se souvenir de moi » : jeton créé, session rouverte au lancement suivant, jeton supprimé à la déconnexion ;
+ *   - « Changer son mot de passe » : erreurs refusées ; « Se souvenir de moi » garde ce poste, annule les autres ;
+ *   - mot de passe remplacé par l'administrateur : « Se souvenir de moi » annulé sur tous les postes.
+ * Le mot de passe de dr.benjelloun est changé pendant le test, puis remis à Medecin@2026.
  */
 public class DemoConnexion {
 
@@ -87,6 +95,51 @@ public class DemoConnexion {
         verifier("Jeton inventé : refusé", !auth.reconnecterAutomatiquement());
         verifier("Jeton inventé : le fichier est effacé", fichier.lire() == null);
 
+        // ---- Changer son mot de passe (dr.benjelloun), connecté sur deux postes
+        // Poste A = le fichier de test déjà utilisé ; poste B = un deuxième fichier, comme un autre ordinateur.
+        Path fichierPosteB = Files.createTempFile("dentagest-jeton-b", ".txt");
+        Files.delete(fichierPosteB);
+        FichierJetonLocal posteB = new FichierJetonLocal(fichierPosteB);
+        AuthService authPosteB = new AuthServiceImpl(new UserRepoImpl(connection),
+                new JetonConnexionRepoImpl(connection), new Pbkdf2PasswordEncoder(), posteB);
+        authPosteB.connecter("dr.benjelloun", "Medecin@2026", true);
+        UtilisateurCourant.fermerSession();
+        auth.connecter("dr.benjelloun", "Medecin@2026", true);
+        verifier("Deux postes : deux jetons pour le même compte", compter(connection) == jetonsAvant + 2);
+
+        Map<String, String> erreurs = erreursChangement(auth, "faux", "Nouveau2026", "Nouveau2026");
+        verifier("Changement : ancien mot de passe faux refusé", erreurs.containsKey("ancien"));
+        erreurs = erreursChangement(auth, "Medecin@2026", "court1", "court1");
+        verifier("Changement : nouveau mot de passe trop court refusé", erreurs.containsKey("nouveau"));
+        erreurs = erreursChangement(auth, "Medecin@2026", "Nouveau2026", "Autre2026");
+        verifier("Changement : confirmation différente refusée", erreurs.containsKey("confirmation"));
+        erreurs = erreursChangement(auth, "Medecin@2026", "Nouveau2026", "Nouveau2026");
+        verifier("Changement : accepté avec des valeurs correctes", erreurs.isEmpty());
+
+        UtilisateurCourant.fermerSession();
+        verifier("Changement par l'utilisateur : « Se souvenir de moi » reste sur CE poste",
+                auth.reconnecterAutomatiquement());
+        UtilisateurCourant.fermerSession();
+        verifier("Changement par l'utilisateur : annulé sur l'AUTRE poste", !authPosteB.reconnecterAutomatiquement());
+        verifier("Changement : l'ancien mot de passe ne marche plus",
+                AuthServiceImpl.MESSAGE_ECHEC.equals(messageEchec(authPosteB, "dr.benjelloun", "Medecin@2026")));
+
+        // ---- L'administrateur remplace le mot de passe : tout est annulé
+        UtilisateurCourant.simuler("admin.test", TypeRole.ADMINISTRATEUR);
+        remplacerParAdministrateur(ctx.getUserService(), 3L, "Reset2026");
+        UtilisateurCourant.fermerSession();
+        verifier("Changement par l'administrateur : « Se souvenir de moi » annulé sur tous les postes",
+                !auth.reconnecterAutomatiquement() && compter(connection) == jetonsAvant);
+        auth.connecter("dr.benjelloun", "Reset2026", true);
+        verifier("Après l'administrateur : connexion avec le nouveau mot de passe, case cochée à nouveau",
+                UtilisateurCourant.estConnecte() && fichier.lire() != null);
+        auth.deconnecter();
+
+        // On remet le mot de passe de départ, pour que les comptes de test restent les mêmes.
+        UtilisateurCourant.simuler("admin.test", TypeRole.ADMINISTRATEUR);
+        remplacerParAdministrateur(ctx.getUserService(), 3L, "Medecin@2026");
+        UtilisateurCourant.fermerSession();
+
         System.out.println();
         System.out.println(echecs == 0 ? "Toutes les vérifications sont OK." : echecs + " vérification(s) en échec.");
     }
@@ -99,6 +152,24 @@ public class DemoConnexion {
             return null;
         } catch (ServiceException e) {
             return e.getMessage();
+        }
+    }
+
+    /** Comme le formulaire « Modifier » de l'administrateur : mêmes données, nouveau mot de passe. */
+    private static void remplacerParAdministrateur(UserService users, Long idUser, String nouveauMotDePasse) {
+        UserDto c = users.trouverParId(idUser);
+        users.modifier(new UserUpdateRequest(c.idUser(), c.nom(), c.prenom(), c.login(), nouveauMotDePasse,
+                c.telephone(), c.idRole(), c.idCabinet(), c.specialite(), c.numeroOrdre()));
+    }
+
+    /** Tente un changement de mot de passe et renvoie les erreurs par champ (vide = réussi). */
+    private static Map<String, String> erreursChangement(AuthService auth, String ancien, String nouveau,
+                                                         String confirmation) {
+        try {
+            auth.changerMotDePasse(ancien, nouveau, confirmation);
+            return Map.of();
+        } catch (ValidationException e) {
+            return e.getErreurs();
         }
     }
 

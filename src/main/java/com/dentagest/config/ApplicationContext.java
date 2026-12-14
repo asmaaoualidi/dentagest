@@ -184,7 +184,7 @@ public final class ApplicationContext {
         PasswordEncoder passwordEncoder = new Pbkdf2PasswordEncoder();
         authService = new AuthServiceImpl(userRepo, jetonConnexionRepo, passwordEncoder, new FichierJetonLocal());
         userService = new UserServiceImpl(userRepo, roleRepo, medecinRepo, cabinetRepo,
-                new UserFormValidatorImpl(), passwordEncoder, controleAcces, transactions);
+                new UserFormValidatorImpl(), passwordEncoder, controleAcces, transactions, jetonConnexionRepo);
         cabinetService = new CabinetServiceImpl(cabinetRepo, new CabinetFormValidatorImpl(), controleAcces);
         patientService = new PatientServiceImpl(patientRepo, dossierMedicalRepo, new PatientFormValidatorImpl(),
                 controleAcces, transactions);

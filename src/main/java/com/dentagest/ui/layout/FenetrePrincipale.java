@@ -9,6 +9,7 @@ import com.dentagest.ui.cabinet.CabinetView;
 import com.dentagest.ui.consultation.ConsultationsView;
 import com.dentagest.ui.medicament.MedicamentsView;
 import com.dentagest.ui.patient.PatientsView;
+import com.dentagest.ui.session.ChangerMotDePasseDialog;
 import com.dentagest.ui.utilisateur.UtilisateursView;
 import com.dentagest.ui.theme.LogoDentaGest;
 import com.dentagest.ui.theme.Theme;
@@ -71,10 +72,12 @@ public class FenetrePrincipale extends JFrame {
         }
 
         JPanel droite = new JPanel(new BorderLayout());
-        droite.add(new EnTete(() -> {
-            dispose();
-            seDeconnecter.run();
-        }), BorderLayout.NORTH);
+        droite.add(new EnTete(
+                () -> new ChangerMotDePasseDialog(this, contexte.getAuthController()).setVisible(true),
+                () -> {
+                    dispose();
+                    seDeconnecter.run();
+                }), BorderLayout.NORTH);
         droite.add(zonePages, BorderLayout.CENTER);
 
         getContentPane().setLayout(new BorderLayout());

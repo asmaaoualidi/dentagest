@@ -70,21 +70,9 @@ public class UserFormValidatorImpl implements UserFormValidator {
         }
     }
 
-    /** Au moins 8 caractères, avec au moins une lettre et un chiffre. */
+    /** Au moins 8 caractères, avec au moins une lettre et un chiffre (règle commune de ReglesSaisie). */
     private void validerMotDePasse(Map<String, String> erreurs, String motDePasse) {
-        boolean contientLettre = false;
-        boolean contientChiffre = false;
-        for (char c : motDePasse.toCharArray()) {
-            if (Character.isLetter(c)) {
-                contientLettre = true;
-            }
-            if (Character.isDigit(c)) {
-                contientChiffre = true;
-            }
-        }
-        if (motDePasse.length() < 8 || !contientLettre || !contientChiffre) {
-            erreurs.put("motDePasse", "Mot de passe : 8 caractères minimum, avec lettres et chiffres.");
-        }
+        ReglesSaisie.motDePasse(erreurs, "motDePasse", motDePasse);
     }
 
     /** Spécialité et numéro d'ordre obligatoires seulement pour un médecin. */

@@ -2,6 +2,7 @@ package com.dentagest.ui.contrellers;
 
 import com.dentagest.exceptions.RepositoryException;
 import com.dentagest.exceptions.ServiceException;
+import com.dentagest.exceptions.ValidationException;
 import com.dentagest.service.api.AuthService;
 
 /**
@@ -33,6 +34,17 @@ public class AuthController {
             return authService.reconnecterAutomatiquement();
         } catch (ServiceException | RepositoryException e) {
             return false; // en cas de problème, on affiche simplement l'écran de connexion
+        }
+    }
+
+    public Resultat<Void> changerMotDePasse(char[] ancien, char[] nouveau, char[] confirmation) {
+        try {
+            authService.changerMotDePasse(new String(ancien), new String(nouveau), new String(confirmation));
+            return Resultat.ok(null, "Votre mot de passe a été modifié.");
+        } catch (ValidationException e) {
+            return Resultat.echec("Veuillez corriger les champs en rouge.", e.getErreurs());
+        } catch (ServiceException | RepositoryException e) {
+            return Resultat.echec(e.getMessage());
         }
     }
 

@@ -23,4 +23,13 @@ public interface AuthService {
 
     /** Ferme la session et oublie le jeton du poste (il faudra ressaisir le mot de passe). */
     void deconnecter();
+
+    /**
+     * L'utilisateur connecté remplace son mot de passe (use case « Changer son mot de passe »).
+     * Vérifie l'ancien mot de passe, la règle des 8 caractères et la confirmation,
+     * puis enregistre le nouveau hash. « Se souvenir de moi » reste sur ce poste
+     * et est annulé sur les autres postes du compte.
+     * En cas d'erreur : ValidationException, avec un message par champ.
+     */
+    void changerMotDePasse(String ancien, String nouveau, String confirmation);
 }

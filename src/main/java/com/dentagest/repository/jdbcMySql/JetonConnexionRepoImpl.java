@@ -69,6 +69,29 @@ public class JetonConnexionRepoImpl implements JetonConnexionRepo {
     }
 
     @Override
+    public void deleteByUser(Long idUser) {
+        String sql = "DELETE FROM jeton_connexion WHERE user_id = ?";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, idUser);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new RepositoryException("Erreur pendant la suppression des jetons du compte", e);
+        }
+    }
+
+    @Override
+    public void deleteByUserSauf(Long idUser, String jetonHacheGarde) {
+        String sql = "DELETE FROM jeton_connexion WHERE user_id = ? AND jeton_hache <> ?";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, idUser);
+            ps.setString(2, jetonHacheGarde);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new RepositoryException("Erreur pendant la suppression des jetons des autres postes", e);
+        }
+    }
+
+    @Override
     public void deleteExpires() {
         String sql = "DELETE FROM jeton_connexion WHERE date_expiration <= NOW()";
         try (PreparedStatement ps = connection.prepareStatement(sql)) {

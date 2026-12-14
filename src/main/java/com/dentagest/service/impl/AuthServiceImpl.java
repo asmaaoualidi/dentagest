@@ -3,6 +3,7 @@ package com.dentagest.service.impl;
 import com.dentagest.domain.JetonConnexion;
 import com.dentagest.domain.User;
 import com.dentagest.exceptions.ServiceException;
+import com.dentagest.exceptions.ValidationException;
 import com.dentagest.repository.api.JetonConnexionRepo;
 import com.dentagest.repository.api.UserRepo;
 import com.dentagest.securite.FichierJetonLocal;
@@ -15,6 +16,8 @@ import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.util.Base64;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * Authentification (BF-01) et « Se souvenir de moi ».
@@ -98,6 +101,50 @@ public class AuthServiceImpl implements AuthService {
             oublierJetonDuPoste();
         } finally {
             UtilisateurCourant.fermerSession(); // la session se ferme même si la base ne répond pas
+        }
+    }
+
+    @Override
+    public void changerMotDePasse(String ancien, String nouveau, String confirmation) {
+        if (!UtilisateurCourant.estConnecte() || UtilisateurCourant.getIdUser() == null) {
+            throw new ServiceException("Aucune session ouverte.");
+        }
+        User user = userRepo.findById(UtilisateurCourant.getIdUser());
+        if (user == null) {
+            throw new ServiceException("Compte introuvable.");
+        }
+
+        // Une erreur par champ, affichée sous le champ concerné.
+        Map<String, String> erreurs = new LinkedHashMap<>();
+        if (ancien == null || ancien.isEmpty()) {
+            erreurs.put("ancien", "Le mot de passe actuel est obligatoire.");
+        } else if (!passwordEncoder.correspond(ancien, user.getMotDePasse())) {
+            erreurs.put("ancien", "Mot de passe actuel incorrect.");
+        }
+        if (nouveau == null || nouveau.isEmpty()) {
+            erreurs.put("nouveau", "Le nouveau mot de passe est obligatoire.");
+        } else {
+            ReglesSaisie.motDePasse(erreurs, "nouveau", nouveau);
+            if (!erreurs.containsKey("nouveau") && nouveau.equals(ancien)) {
+                erreurs.put("nouveau", "Le nouveau mot de passe doit être différent de l'actuel.");
+            }
+        }
+        if (confirmation == null || !confirmation.equals(nouveau)) {
+            erreurs.put("confirmation", "La confirmation ne correspond pas au nouveau mot de passe.");
+        }
+        if (!erreurs.isEmpty()) {
+            throw new ValidationException(erreurs);
+        }
+
+        // Comme à la création du compte : on n'enregistre que le hash (BNF-01).
+        userRepo.updateMotDePasse(user.getIdUser(), passwordEncoder.encoder(nouveau));
+        // « Se souvenir de moi » : on garde le jeton de CE poste, on annule ceux des AUTRES postes.
+        // Si quelqu'un d'autre connaissait l'ancien mot de passe et s'était connecté ailleurs, il perd l'accès.
+        String jetonDuPoste = fichierJeton.lire();
+        if (jetonDuPoste == null) {
+            jetonRepo.deleteByUser(user.getIdUser()); // case non cochée ici : rien à garder
+        } else {
+            jetonRepo.deleteByUserSauf(user.getIdUser(), hacher(jetonDuPoste));
         }
     }
 

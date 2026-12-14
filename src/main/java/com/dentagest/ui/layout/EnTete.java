@@ -17,7 +17,7 @@ public class EnTete extends JPanel {
 
     private static final long serialVersionUID = 1L;
 
-    public EnTete(Runnable seDeconnecter) {
+    public EnTete(Runnable changerMotDePasse, Runnable seDeconnecter) {
         super(new BorderLayout());
         setBackground(Theme.CARTE);
         setBorder(BorderFactory.createCompoundBorder(
@@ -44,10 +44,13 @@ public class EnTete extends JPanel {
         identite.add(nom);
         identite.add(role);
 
+        BoutonArrondi motDePasse = new BoutonArrondi("Mot de passe", BoutonArrondi.Style.SECONDAIRE);
+        motDePasse.addActionListener(e -> changerMotDePasse.run());
         BoutonArrondi deconnexion = new BoutonArrondi("Se déconnecter", BoutonArrondi.Style.SECONDAIRE);
         deconnexion.addActionListener(e -> seDeconnecter.run());
 
         droite.add(identite);
+        droite.add(motDePasse);
         droite.add(deconnexion);
         add(droite, BorderLayout.EAST);
     }
