@@ -43,7 +43,7 @@ public class DocumentsPdfService {
                     String.valueOf(p.quantite()),
                     p.posologie() == null ? "" : p.posologie()));
         }
-        PdfDocumentGenerator.generer(sortie, enTete, "ORDONNANCE", infos,
+        PdfDocumentGenerator.generer(sortie, enTete, LogoPdf.png(), "ORDONNANCE", infos,
                 List.of("Médicament", "Quantité", "Posologie"), lignes, null);
     }
 
@@ -52,9 +52,16 @@ public class DocumentsPdfService {
         EnTeteDocumentDto enTete = cabinetService.getEnTeteDocuments();
 
         Map<String, String> infos = infos(nomPatient, nomMedecin, certificat.dateCertificat());
-        String pied = (certificat.contenu() == null ? "" : certificat.contenu())
-                + "\n\nDurée de repos : " + certificat.dureeRepos() + " jour(s).";
-        PdfDocumentGenerator.generer(sortie, enTete, "CERTIFICAT MÉDICAL", infos,
+        String repos = certificat.dureeRepos() > 0
+                ? "nécessite un repos de " + certificat.dureeRepos() + " jour(s)"
+                : "ne nécessite aucun arrêt d'activité";
+        String motif = (certificat.contenu() == null || certificat.contenu().isBlank())
+                ? "" : "\n\nMotif : " + certificat.contenu();
+        String pied = "Je soussigné(e), Dr." + nomMedecin + ", certifie avoir examiné " + nomPatient
+                + " ce jour et que son état de santé " + repos + "." + motif
+                + "\n\nCertificat établi à la demande de l'intéressé(e) et remis en main propre, "
+                + "pour servir et valoir ce que de droit.";
+        PdfDocumentGenerator.generer(sortie, enTete, LogoPdf.png(), "CERTIFICAT MÉDICAL", infos,
                 List.of(), List.of(), pied);
     }
 

@@ -1,32 +1,41 @@
 package com.dentagest.service.impl;
 
+import com.dentagest.domain.DossierMedical;
 import com.dentagest.domain.Patient;
 import com.dentagest.dto.patient.PatientCreateRequest;
 import com.dentagest.dto.patient.PatientDto;
 import com.dentagest.dto.patient.PatientUpdateRequest;
 import com.dentagest.exceptions.ServiceException;
 import com.dentagest.exceptions.ValidationException;
+import com.dentagest.repository.api.DossierMedicalRepo;
 import com.dentagest.repository.api.PatientRepo;
 import com.dentagest.securite.ControleAcces;
 import com.dentagest.securite.Droit;
 import com.dentagest.service.api.PatientFormValidator;
 import com.dentagest.service.api.PatientService;
 import com.dentagest.service.transaction.JdbcTransactionManager;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/** Gestion des patients (BF-07) avec contrôle des droits (BF-04). */
+/**
+ * Gestion des patients (BF-07) avec contrôle des droits (BF-04).
+ * BF-08 : chaque nouveau patient reçoit son dossier médical dans la même transaction.
+ */
 public class PatientServiceImpl implements PatientService {
 
     private final PatientRepo patientRepo;
+    private final DossierMedicalRepo dossierRepo;
     private final PatientFormValidator validator;
     private final ControleAcces controleAcces;
     private final JdbcTransactionManager transactions;
 
-    public PatientServiceImpl(PatientRepo patientRepo, PatientFormValidator validator,
-                              ControleAcces controleAcces, JdbcTransactionManager transactions) {
+    public PatientServiceImpl(PatientRepo patientRepo, DossierMedicalRepo dossierRepo,
+                              PatientFormValidator validator, ControleAcces controleAcces,
+                              JdbcTransactionManager transactions) {
         this.patientRepo = patientRepo;
+        this.dossierRepo = dossierRepo;
         this.validator = validator;
         this.controleAcces = controleAcces;
         this.transactions = transactions;
@@ -66,10 +75,15 @@ public class PatientServiceImpl implements PatientService {
         patient.setDateNaissance(r.dateNaissance());
         patient.setSexe(r.sexe());
 
-        // La création se fait déjà dans une transaction.
-        // Sprint 3 (BF-08, avec Mohamed) : le dossier médical sera créé ici, dans la même transaction,
-        // pour que « si la création du dossier échoue, le patient ne soit pas enregistré » (CA-08).
-        Patient cree = transactions.executer(() -> patientRepo.save(patient));
+        // BF-08 : le patient et son dossier médical sont créés dans UNE transaction.
+        // CA-08 : si la création du dossier échoue, la transaction est annulée
+        // (rollback) et le patient n'est pas enregistré non plus.
+        Patient cree = transactions.executer(() -> {
+            Patient enregistre = patientRepo.save(patient);
+            DossierMedical dossier = new DossierMedical(null, enregistre.getIdPatient(), LocalDate.now(), null);
+            dossierRepo.save(dossier);
+            return enregistre;
+        });
         return versDto(cree);
     }
 

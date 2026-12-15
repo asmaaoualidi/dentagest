@@ -59,4 +59,24 @@ final class ReglesSaisie {
             telephoneFacultatif(erreurs, champ, valeur);
         }
     }
+
+    /**
+     * Règle du mot de passe : au moins 8 caractères, avec au moins une lettre et un chiffre.
+     * Utilisée à la création d'un compte (administrateur) et au changement de mot de passe (utilisateur).
+     */
+    static void motDePasse(Map<String, String> erreurs, String champ, String motDePasse) {
+        boolean contientLettre = false;
+        boolean contientChiffre = false;
+        for (char c : motDePasse.toCharArray()) {
+            if (Character.isLetter(c)) {
+                contientLettre = true;
+            }
+            if (Character.isDigit(c)) {
+                contientChiffre = true;
+            }
+        }
+        if (motDePasse.length() < 8 || !contientLettre || !contientChiffre) {
+            erreurs.put(champ, "Mot de passe : 8 caractères minimum, avec lettres et chiffres.");
+        }
+    }
 }

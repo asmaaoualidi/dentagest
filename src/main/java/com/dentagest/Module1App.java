@@ -2,7 +2,8 @@ package com.dentagest;
 
 import com.dentagest.config.ApplicationContext;
 import com.dentagest.ui.layout.FenetrePrincipale;
-import com.dentagest.ui.session.ChoixProfilDialog;
+import com.dentagest.ui.contrellers.AuthController;
+import com.dentagest.ui.session.ConnexionDialog;
 import com.dentagest.ui.theme.Messages;
 import com.dentagest.ui.theme.Theme;
 import javax.swing.SwingUtilities;
@@ -30,14 +31,24 @@ public class Module1App {
         });
     }
 
-    /** Choix du profil simulé, puis ouverture de la fenêtre principale. Rappelé par « Changer de profil ». */
+    /**
+     * Ouvre la session, puis la fenêtre principale (BF-01). Rappelé après « Se déconnecter ».
+     * 1. Si un jeton « Se souvenir de moi » valide existe sur ce poste, la session s'ouvre directement.
+     * 2. Sinon, l'écran de connexion demande le login et le mot de passe.
+     */
     private static void demarrerSession(ApplicationContext contexte) {
-        ChoixProfilDialog choix = new ChoixProfilDialog(contexte.getUtilisateurController());
-        choix.setVisible(true);
-        if (!choix.estSessionOuverte()) {
-            System.exit(0);
-            return;
+        AuthController auth = contexte.getAuthController();
+        if (!auth.reconnecterAutomatiquement()) {
+            ConnexionDialog connexion = new ConnexionDialog(auth);
+            connexion.setVisible(true);
+            if (!connexion.estSessionOuverte()) {
+                System.exit(0); // fenêtre fermée sans se connecter
+                return;
+            }
         }
-        new FenetrePrincipale(contexte, () -> demarrerSession(contexte)).setVisible(true);
+        new FenetrePrincipale(contexte, () -> {
+            auth.deconnecter();
+            demarrerSession(contexte);
+        }).setVisible(true);
     }
 }
