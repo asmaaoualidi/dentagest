@@ -50,6 +50,37 @@ public class PatientRepoImpl implements PatientRepo {
     }
 
     @Override
+    public int compter(String motCle) {
+        String motif = motif(motCle);
+        String sql = "SELECT COUNT(*) FROM patient WHERE LOWER(cin) LIKE ? OR LOWER(nom) LIKE ? OR LOWER(prenom) LIKE ?";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setString(1, motif);
+            ps.setString(2, motif);
+            ps.setString(3, motif);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getInt(1);
+            }
+        } catch (SQLException e) {
+            throw new RepositoryException("Erreur pendant le comptage des patients", e);
+        }
+    }
+
+    @Override
+    public List<Patient> rechercherPage(String motCle, int debut, int taille) {
+        String motif = motif(motCle);
+        String sql = SELECT
+                + " WHERE LOWER(cin) LIKE ? OR LOWER(nom) LIKE ? OR LOWER(prenom) LIKE ?"
+                + " ORDER BY nom, prenom LIMIT ? OFFSET ?";
+        return lireListe(sql, motif, motif, motif, taille, debut);
+    }
+
+    /** « el amrani » devient « %el amrani% » : le mot peut être n'importe où dans la colonne. */
+    private static String motif(String motCle) {
+        return "%" + (motCle == null ? "" : motCle.trim().toLowerCase()) + "%";
+    }
+
+    @Override
     public boolean existsByCin(String cin, Long idExclu) {
         String sql = "SELECT 1 FROM patient WHERE UPPER(cin) = UPPER(?) AND id <> ?";
         try (PreparedStatement ps = connection.prepareStatement(sql)) {

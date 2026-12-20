@@ -14,4 +14,6 @@ public class DossierMedical {
     private Long idPatient;
     private LocalDate dateCreation;
     private String observations;
+    /** BF-09 : médecin traitant (identifiant du compte médecin), ou null s'il n'est pas encore choisi. */
+    private Long idMedecinTraitant;
 }

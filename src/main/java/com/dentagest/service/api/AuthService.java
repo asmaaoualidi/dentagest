@@ -1,5 +1,7 @@
 package com.dentagest.service.api;
 
+import com.dentagest.dto.utilisateur.ProfilDto;
+
 /**
  * Cas d'utilisation « S'authentifier » (BF-01, maquette E-01), avec l'option « Se souvenir de moi ».
  * Accessible à tous : c'est justement ce qui ouvre la session.
@@ -32,4 +34,13 @@ public interface AuthService {
      * En cas d'erreur : ValidationException, avec un message par champ.
      */
     void changerMotDePasse(String ancien, String nouveau, String confirmation);
+
+    /** Profil de l'utilisateur connecté (getCurrentProfile du code du professeur). */
+    ProfilDto monProfil();
+
+    /**
+     * L'utilisateur connecté modifie son nom, son prénom et son téléphone (updateCurrentProfile).
+     * Le login, le rôle et le cabinet restent gérés par l'administrateur.
+     */
+    ProfilDto modifierMonProfil(String nom, String prenom, String telephone);
 }

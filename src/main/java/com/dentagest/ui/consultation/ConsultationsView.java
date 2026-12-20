@@ -187,6 +187,15 @@ public class ConsultationsView extends JPanel {
         chargerConsultations();
     }
 
+    /**
+     * Ajout de Sara (fenêtre du dossier médical) : le patient est déjà choisi dans « Patients »,
+     * donc la liste déroulante des patients est masquée et seules ses consultations sont affichées.
+     */
+    public void afficherDossierDuPatient(Long idDossierAffiche, String nomPatientAffiche) {
+        choixPatient.setVisible(false);
+        afficherDossier(idDossierAffiche, nomPatientAffiche);
+    }
+
     private void patientChoisi() {
         PatientDto patient = (PatientDto) choixPatient.getSelectedItem();
         if (patient == null) {

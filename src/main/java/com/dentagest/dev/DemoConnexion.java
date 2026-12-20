@@ -2,11 +2,11 @@ package com.dentagest.dev;
 
 import com.dentagest.config.ApplicationContext;
 import com.dentagest.domain.TypeRole;
+import com.dentagest.dto.utilisateur.ProfilDto;
 import com.dentagest.dto.utilisateur.UserDto;
 import com.dentagest.dto.utilisateur.UserUpdateRequest;
 import com.dentagest.exceptions.ServiceException;
 import com.dentagest.exceptions.ValidationException;
-import java.util.Map;
 import com.dentagest.repository.jdbcMySql.JetonConnexionRepoImpl;
 import com.dentagest.repository.jdbcMySql.UserRepoImpl;
 import com.dentagest.securite.FichierJetonLocal;
@@ -22,6 +22,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.Map;
 
 /**
  * Test manuel de l'authentification AVEC la base (clic droit > Run 'DemoConnexion.main()').
@@ -55,6 +56,20 @@ public class DemoConnexion {
         verifier("CA-01 : le rôle vient du compte (secrétaire)",
                 UtilisateurCourant.getRole() == TypeRole.SECRETAIRE);
         verifier("Sans la case cochée, aucun jeton n'est créé", fichier.lire() == null);
+
+        // ---- Mon profil (comme getCurrentProfile / updateCurrentProfile du code du professeur)
+        ProfilDto profil = auth.monProfil();
+        verifier("Profil : c'est bien le compte connecté", "n.idrissi".equals(profil.login()));
+        try {
+            auth.modifierMonProfil("Idrissi2", profil.prenom(), "12");
+            verifier("Profil : nom avec chiffre et téléphone faux refusés", false);
+        } catch (ValidationException e) {
+            verifier("Profil : nom avec chiffre et téléphone faux refusés",
+                    e.getErreurs().containsKey("nom") && e.getErreurs().containsKey("telephone"));
+        }
+        auth.modifierMonProfil(profil.nom(), profil.prenom(), "0611223344");
+        verifier("Profil : le téléphone est modifié", "0611223344".equals(auth.monProfil().telephone()));
+        auth.modifierMonProfil(profil.nom(), profil.prenom(), profil.telephone()); // valeur de départ
         auth.deconnecter();
         verifier("Déconnexion : plus de session ouverte", !UtilisateurCourant.estConnecte());
 

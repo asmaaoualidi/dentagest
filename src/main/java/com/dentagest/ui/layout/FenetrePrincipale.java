@@ -19,10 +19,10 @@ import com.dentagest.securite.Droit;
 import com.dentagest.ui.acte.ActesView;
 import com.dentagest.ui.antecedent.AntecedentsView;
 import com.dentagest.ui.cabinet.CabinetView;
-import com.dentagest.ui.consultation.ConsultationsView;
 import com.dentagest.ui.medicament.MedicamentsView;
 import com.dentagest.ui.patient.PatientsView;
 import com.dentagest.ui.session.ChangerMotDePasseDialog;
+import com.dentagest.ui.session.ProfilDialog;
 import com.dentagest.ui.utilisateur.UtilisateursView;
 import com.dentagest.ui.theme.LogoDentaGest;
 import com.dentagest.ui.theme.Theme;
@@ -36,7 +36,6 @@ import java.util.List;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
-import com.dentagest.ui.view.DossierMedicalPanel;
 
 /**
  * Fenêtre principale : menu latéral (filtré par rôle) + en-tête + page affichée.
@@ -51,12 +50,11 @@ public class FenetrePrincipale extends JFrame {
     private static final List<EntreeMenu> TOUTES_LES_PAGES = List.of(
             new EntreeMenu("UTILISATEURS", "Utilisateurs", Droit.COMPTES, true, "Sara Moudnib"),
             new EntreeMenu("CABINET", "Cabinets", Droit.CABINET, true, "Sara Moudnib"),
-            new EntreeMenu("PATIENTS", "Patients", Droit.PATIENTS, false, "Sara Moudnib"),
+            // Patients et dossiers médicaux : une seule entrée ; les consultations sont un volet du dossier.
+            new EntreeMenu("PATIENTS", "Patients / Dossiers", Droit.PATIENTS, false, "Sara Moudnib"),
             new EntreeMenu("ANTECEDENTS", "Antécédents", Droit.ANTECEDENTS, true, "Sara Moudnib"),
-            new EntreeMenu("DOSSIERS", "Dossiers médicaux", Droit.DOSSIER_MEDICAL, false, "Mohamed Abbad"),
             new EntreeMenu("RENDEZ_VOUS", "Rendez-vous", Droit.RENDEZ_VOUS, true, "Mohamed Abbad"),
             new EntreeMenu("AGENDA", "Agenda", Droit.AGENDA, false, "Mohamed Abbad"),
-            new EntreeMenu("CONSULTATIONS", "Consultations", Droit.CONSULTATIONS, true, "Asmaa Oualidi"),
             new EntreeMenu("ACTES", "Actes", Droit.CATALOGUE_ACTES, false, "Asmaa Oualidi"),
             new EntreeMenu("MEDICAMENTS", "Médicaments", Droit.CATALOGUE_MEDICAMENTS, false, "Asmaa Oualidi"),
             new EntreeMenu("FACTURES", "Factures", Droit.FACTURES, true, "Maryam Khalfaoui"),
@@ -70,6 +68,7 @@ public class FenetrePrincipale extends JFrame {
     private final CardLayout pages = new CardLayout();
     private final JPanel zonePages = new JPanel(pages);
     private final MenuLateral menu;
+    private EnTete enTete;
     /** Actions de rafraîchissement des pages, lancées à chaque affichage. */
     private final Map<String, Runnable> chargeurs = new HashMap<>();
 
@@ -88,12 +87,15 @@ public class FenetrePrincipale extends JFrame {
         }
 
         JPanel droite = new JPanel(new BorderLayout());
-        droite.add(new EnTete(
+        EnTete enTete = new EnTete(
+                () -> ouvrirProfil(),
                 () -> new ChangerMotDePasseDialog(this, contexte.getAuthController()).setVisible(true),
                 () -> {
                     dispose();
                     seDeconnecter.run();
-                }), BorderLayout.NORTH);
+                });
+        this.enTete = enTete;
+        droite.add(enTete, BorderLayout.NORTH);
         droite.add(zonePages, BorderLayout.CENTER);
 
         getContentPane().setLayout(new BorderLayout());
@@ -104,6 +106,15 @@ public class FenetrePrincipale extends JFrame {
             afficher(autorisees.get(0).page());
         }
         setLocationRelativeTo(null);
+    }
+
+    /** « Mon profil » : après enregistrement, l'en-tête affiche le nouveau nom. */
+    private void ouvrirProfil() {
+        ProfilDialog dialogue = new ProfilDialog(this, contexte.getAuthController());
+        dialogue.setVisible(true);
+        if (dialogue.estModifie()) {
+            enTete.actualiser();
+        }
     }
 
     private void afficher(String page) {
@@ -137,25 +148,14 @@ public class FenetrePrincipale extends JFrame {
             case "CABINET":
                 return new CabinetView(contexte.getCabinetController());
             case "PATIENTS":
-                return new PatientsView(
-                        contexte.getPatientController(),
-                        contexte.getAntecedentController(),
-                        contexte.getControleAcces());
+                return new PatientsView(contexte);
             case "ANTECEDENTS":
                 return new AntecedentsView(contexte.getAntecedentController());
-
-            case "DOSSIERS": {
-                DossierMedicalPanel vue = new DossierMedicalPanel();
-                chargeurs.put(entree.page(), vue::charger);
-                return vue;
-            }
 
             case "ACTES":
                 return new ActesView(contexte.getActController(), contexte.getControleAcces());
             case "MEDICAMENTS":
                 return new MedicamentsView(contexte.getMedicamentController(), contexte.getControleAcces());
-            case "CONSULTATIONS":
-                return new ConsultationsView(contexte);
             case "RENDEZ_VOUS": {
                 // Écran de Mohamed : gestion des rendez-vous.
                 AgendaPanel vue = new AgendaPanel();
@@ -218,4 +218,4 @@ public class FenetrePrincipale extends JFrame {
         logo.paintIcon(null, image.getGraphics(), 0, 0);
         return image;
     }
-}
+}

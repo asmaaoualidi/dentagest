@@ -52,24 +52,31 @@ public class ControleAccesTest {
         controle.verifierGestion(Droit.COMPTES);
     }
 
-    /** BNF-01 : une session secrétaire qui tente une opération clinique est refusée. */
-    @Test(expected = AccesRefuseException.class)
-    public void secretaireRefuseeSurLeDossierMedical() {
+    /**
+     * BNF-01 / BNF-02 : la secrétaire ouvre la partie administrative du dossier,
+     * mais une opération clinique (observations, antécédents) lui est refusée.
+     */
+    @Test
+    public void secretaireConsulteLeDossierSansLesDonneesMedicales() {
         UtilisateurCourant.simuler("secretaire", TypeRole.SECRETAIRE);
-        controle.verifierConsultation(Droit.DOSSIER_MEDICAL);
+        assertTrue(controle.peutConsulter(Droit.DOSSIER_MEDICAL));
+        assertFalse(controle.peutGerer(Droit.DOSSIER_MEDICAL));
+        assertFalse(controle.peutConsulter(Droit.ANTECEDENTS));
+        try {
+            controle.verifierGestion(Droit.DOSSIER_MEDICAL);
+            fail("La secrétaire ne doit pas modifier les données médicales du dossier");
+        } catch (AccesRefuseException attendu) {
+            assertTrue(attendu.getMessage().contains("Secrétaire"));
+        }
     }
 
+    /** Remarque du professeur : le médecin a les mêmes droits que la secrétaire sur les patients. */
     @Test
-    public void medecinConsulteLesPatientsSansLesModifier() {
+    public void medecinGereLesPatientsCommeLaSecretaire() {
         UtilisateurCourant.simuler("medecin", TypeRole.MEDECIN);
-        assertTrue(controle.peutConsulter(Droit.PATIENTS));
-        assertFalse(controle.peutGerer(Droit.PATIENTS));
-        try {
-            controle.verifierGestion(Droit.PATIENTS);
-            fail("Le médecin ne doit pas pouvoir modifier un patient");
-        } catch (AccesRefuseException attendu) {
-            assertTrue(attendu.getMessage().contains("Médecin"));
-        }
+        assertTrue(controle.peutGerer(Droit.PATIENTS));
+        assertTrue(controle.peutGerer(Droit.DOSSIER_MEDICAL));
+        controle.verifierGestion(Droit.PATIENTS); // ne doit pas lever d'exception
     }
 
     @Test(expected = AccesRefuseException.class)

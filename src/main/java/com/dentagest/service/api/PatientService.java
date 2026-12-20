@@ -2,6 +2,7 @@ package com.dentagest.service.api;
 
 import com.dentagest.dto.patient.PatientCreateRequest;
 import com.dentagest.dto.patient.PatientDto;
+import com.dentagest.dto.patient.PatientPageDto;
 import com.dentagest.dto.patient.PatientUpdateRequest;
 import java.util.List;
 
@@ -15,6 +16,12 @@ public interface PatientService {
 
     /** Recherche par CIN, nom ou prénom (CA-07). */
     List<PatientDto> rechercher(String motCle);
+
+    /**
+     * Une page de la recherche, triée par nom (comme findPage du code du professeur).
+     * page commence à 1 ; une page trop grande est ramenée à la dernière.
+     */
+    PatientPageDto listerPage(int page, int taille, String motCle);
 
     PatientDto trouverParId(Long idPatient);
 
