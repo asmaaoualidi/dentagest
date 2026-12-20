@@ -16,6 +16,9 @@ import com.dentagest.repository.api.MedecinRepo;
 import com.dentagest.repository.api.PaiementRepo;
 import com.dentagest.repository.api.PatientAntecedentRepo;
 import com.dentagest.repository.api.DossierMedicalRepo;
+import com.dentagest.service.api.DossierMedicalService;
+import com.dentagest.service.impl.DossierMedicalServiceImpl;
+import com.dentagest.ui.contrellers.DossierMedicalController;
 import com.dentagest.repository.api.JetonConnexionRepo;
 import com.dentagest.repository.api.PatientRepo;
 import com.dentagest.repository.api.RoleRepo;
@@ -136,6 +139,8 @@ public final class ApplicationContext {
     private final PatientController patientController;
     private final AntecedentService antecedentService;
     private final AntecedentController antecedentController;
+    private final DossierMedicalService dossierMedicalService;
+    private final DossierMedicalController dossierMedicalController;
 
     // Module 3 : soins (Asmaa)
     private final ActService actService;
@@ -197,6 +202,8 @@ public final class ApplicationContext {
         cabinetController = new CabinetController(cabinetService);
         patientController = new PatientController(patientService);
         antecedentController = new AntecedentController(antecedentService);
+        dossierMedicalService = new DossierMedicalServiceImpl(dossierMedicalRepo, userRepo, controleAcces);
+        dossierMedicalController = new DossierMedicalController(dossierMedicalService);
 
         // ---- Module 3 : soins (Asmaa) ----
         ActRepo actRepo = new ActRepoImpl(connection);
@@ -307,6 +314,14 @@ public final class ApplicationContext {
         return antecedentService;
     }
 
+    public DossierMedicalService getDossierMedicalService() {
+        return dossierMedicalService;
+    }
+
+    public DossierMedicalController getDossierMedicalController() {
+        return dossierMedicalController;
+    }
+
     public AntecedentController getAntecedentController() {
         return antecedentController;
     }
@@ -398,4 +413,4 @@ public final class ApplicationContext {
                         + "correcte.\nDétail : " + e.getMessage();
         }
     }
-}
+}

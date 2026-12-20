@@ -3,6 +3,7 @@ package com.dentagest.ui.contrellers;
 import com.dentagest.domain.Sexe;
 import com.dentagest.dto.patient.PatientCreateRequest;
 import com.dentagest.dto.patient.PatientDto;
+import com.dentagest.dto.patient.PatientPageDto;
 import com.dentagest.dto.patient.PatientUpdateRequest;
 import com.dentagest.exceptions.RepositoryException;
 import com.dentagest.exceptions.ServiceException;
@@ -35,6 +36,14 @@ public class PatientController {
     public Resultat<List<PatientDto>> rechercher(String motCle) {
         try {
             return Resultat.ok(patientService.rechercher(motCle), null);
+        } catch (ServiceException | RepositoryException e) {
+            return Resultat.echec(e.getMessage());
+        }
+    }
+
+    public Resultat<PatientPageDto> listerPage(int page, int taille, String motCle) {
+        try {
+            return Resultat.ok(patientService.listerPage(page, taille, motCle), null);
         } catch (ServiceException | RepositoryException e) {
             return Resultat.echec(e.getMessage());
         }

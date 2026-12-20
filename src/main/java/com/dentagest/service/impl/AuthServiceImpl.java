@@ -2,6 +2,7 @@ package com.dentagest.service.impl;
 
 import com.dentagest.domain.JetonConnexion;
 import com.dentagest.domain.User;
+import com.dentagest.dto.utilisateur.ProfilDto;
 import com.dentagest.exceptions.ServiceException;
 import com.dentagest.exceptions.ValidationException;
 import com.dentagest.repository.api.JetonConnexionRepo;
@@ -148,7 +149,47 @@ public class AuthServiceImpl implements AuthService {
         }
     }
 
+    @Override
+    public ProfilDto monProfil() {
+        User user = utilisateurConnecte();
+        return versProfil(user);
+    }
+
+    @Override
+    public ProfilDto modifierMonProfil(String nom, String prenom, String telephone) {
+        User user = utilisateurConnecte();
+        Map<String, String> erreurs = new LinkedHashMap<>();
+        ReglesSaisie.nomPropre(erreurs, "nom", nom, "Le nom");
+        ReglesSaisie.nomPropre(erreurs, "prenom", prenom, "Le prénom");
+        ReglesSaisie.telephoneFacultatif(erreurs, "telephone", telephone);
+        if (!erreurs.isEmpty()) {
+            throw new ValidationException(erreurs);
+        }
+        user.setNom(nom.trim());
+        user.setPrenom(prenom.trim());
+        user.setTelephone(ReglesSaisie.estVide(telephone) ? null : ReglesSaisie.sansEspaces(telephone.trim()));
+        userRepo.update(user);
+        ouvrirSession(user); // le nom affiché dans l'en-tête suit la modification
+        return versProfil(user);
+    }
+
     // ------------------------------------------------------------------ outils
+
+    private User utilisateurConnecte() {
+        if (!UtilisateurCourant.estConnecte() || UtilisateurCourant.getIdUser() == null) {
+            throw new ServiceException("Aucune session ouverte.");
+        }
+        User user = userRepo.findById(UtilisateurCourant.getIdUser());
+        if (user == null) {
+            throw new ServiceException("Compte introuvable.");
+        }
+        return user;
+    }
+
+    private static ProfilDto versProfil(User user) {
+        return new ProfilDto(user.getLogin(), user.getNom(), user.getPrenom(), user.getTelephone(),
+                user.getTypeRole().getLibelle());
+    }
 
     private void ouvrirSession(User user) {
         UtilisateurCourant.ouvrirSession(user.getIdUser(), user.getLogin(), user.getNomComplet(),

@@ -12,12 +12,14 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 
-/** Bandeau en haut de la zone de travail : utilisateur courant, rôle et changement de profil. */
+/** Bandeau en haut de la zone de travail : utilisateur courant, rôle, profil, mot de passe et déconnexion. */
 public class EnTete extends JPanel {
 
     private static final long serialVersionUID = 1L;
 
-    public EnTete(Runnable changerMotDePasse, Runnable seDeconnecter) {
+    private final JLabel nom = new JLabel("", SwingConstants.RIGHT);
+
+    public EnTete(Runnable monProfil, Runnable changerMotDePasse, Runnable seDeconnecter) {
         super(new BorderLayout());
         setBackground(Theme.CARTE);
         setBorder(BorderFactory.createCompoundBorder(
@@ -34,7 +36,7 @@ public class EnTete extends JPanel {
 
         JPanel identite = new JPanel(new GridLayout(0, 1));
         identite.setOpaque(false);
-        JLabel nom = new JLabel(UtilisateurCourant.getNomComplet(), SwingConstants.RIGHT);
+        actualiser();
         nom.setFont(Theme.police(Font.BOLD, 14));
         nom.setForeground(Theme.TEXTE);
         JLabel role = new JLabel(UtilisateurCourant.getRole().getLibelle(),
@@ -44,14 +46,22 @@ public class EnTete extends JPanel {
         identite.add(nom);
         identite.add(role);
 
+        BoutonArrondi profil = new BoutonArrondi("Mon profil", BoutonArrondi.Style.SECONDAIRE);
+        profil.addActionListener(e -> monProfil.run());
         BoutonArrondi motDePasse = new BoutonArrondi("Mot de passe", BoutonArrondi.Style.SECONDAIRE);
         motDePasse.addActionListener(e -> changerMotDePasse.run());
         BoutonArrondi deconnexion = new BoutonArrondi("Se déconnecter", BoutonArrondi.Style.SECONDAIRE);
         deconnexion.addActionListener(e -> seDeconnecter.run());
 
         droite.add(identite);
+        droite.add(profil);
         droite.add(motDePasse);
         droite.add(deconnexion);
         add(droite, BorderLayout.EAST);
+    }
+
+    /** Relit le nom de l'utilisateur connecté (après « Mon profil »). */
+    public final void actualiser() {
+        nom.setText(UtilisateurCourant.getNomComplet());
     }
 }

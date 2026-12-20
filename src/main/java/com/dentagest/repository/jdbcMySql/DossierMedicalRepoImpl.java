@@ -9,6 +9,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.sql.Types;
 
 /** Implémentation JDBC de DossierMedicalRepo (table dossiermedical). */
 public class DossierMedicalRepoImpl implements DossierMedicalRepo {
@@ -35,6 +36,57 @@ public class DossierMedicalRepoImpl implements DossierMedicalRepo {
             return dossier;
         } catch (SQLException e) {
             throw new RepositoryException("Erreur pendant la création du dossier médical", e);
+        }
+    }
+
+    @Override
+    public DossierMedical findByPatient(Long idPatient) {
+        if (idPatient == null) {
+            return null;
+        }
+        String sql = "SELECT id, patient_id, date_creation, observations, medecin_id "
+                + "FROM dossiermedical WHERE patient_id = ?";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, idPatient);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    return null;
+                }
+                long idMedecin = rs.getLong("medecin_id");
+                Long medecin = rs.wasNull() ? null : idMedecin; // colonne vide : pas de médecin traitant
+                return new DossierMedical(rs.getLong("id"), rs.getLong("patient_id"),
+                        rs.getDate("date_creation").toLocalDate(), rs.getString("observations"), medecin);
+            }
+        } catch (SQLException e) {
+            throw new RepositoryException("Erreur pendant la lecture du dossier du patient " + idPatient, e);
+        }
+    }
+
+    @Override
+    public void updateMedecinTraitant(Long idDossier, Long idMedecin) {
+        String sql = "UPDATE dossiermedical SET medecin_id = ? WHERE id = ?";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            if (idMedecin == null) {
+                ps.setNull(1, Types.BIGINT);
+            } else {
+                ps.setLong(1, idMedecin);
+            }
+            ps.setLong(2, idDossier);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new RepositoryException("Erreur pendant l'enregistrement du médecin traitant", e);
+        }
+    }
+
+    @Override
+    public void updateObservations(Long idDossier, String observations) {
+        String sql = "UPDATE dossiermedical SET observations = ? WHERE id = ?";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setString(1, observations);
+            ps.setLong(2, idDossier);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new RepositoryException("Erreur pendant l'enregistrement des observations", e);
         }
     }
 
