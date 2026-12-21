@@ -4,6 +4,7 @@ import com.dentagest.domain.DossierMedical;
 import com.dentagest.domain.Patient;
 import com.dentagest.dto.patient.PatientCreateRequest;
 import com.dentagest.dto.patient.PatientDto;
+import com.dentagest.dto.patient.PatientPageDto;
 import com.dentagest.dto.patient.PatientUpdateRequest;
 import com.dentagest.exceptions.ServiceException;
 import com.dentagest.exceptions.ValidationException;
@@ -57,6 +58,20 @@ public class PatientServiceImpl implements PatientService {
     }
 
     @Override
+    public PatientPageDto listerPage(int page, int taille, String motCle) {
+        controleAcces.verifierConsultation(Droit.PATIENTS);
+        if (taille < 1) {
+            throw new ServiceException("La taille d'une page doit être positive.");
+        }
+        int total = patientRepo.compter(motCle);
+        int nombrePages = Math.max(1, (total + taille - 1) / taille); // division arrondie au-dessus
+        int pageValide = Math.min(Math.max(page, 1), nombrePages);
+        int debut = (pageValide - 1) * taille;
+        List<PatientDto> patients = versDtos(patientRepo.rechercherPage(motCle, debut, taille));
+        return new PatientPageDto(patients, pageValide, nombrePages, total);
+    }
+
+    @Override
     public PatientDto trouverParId(Long idPatient) {
         controleAcces.verifierConsultation(Droit.PATIENTS);
         return versDto(patientExistant(idPatient));
@@ -80,7 +95,7 @@ public class PatientServiceImpl implements PatientService {
         // (rollback) et le patient n'est pas enregistré non plus.
         Patient cree = transactions.executer(() -> {
             Patient enregistre = patientRepo.save(patient);
-            DossierMedical dossier = new DossierMedical(null, enregistre.getIdPatient(), LocalDate.now(), null);
+            DossierMedical dossier = new DossierMedical(null, enregistre.getIdPatient(), LocalDate.now(), null, null);
             dossierRepo.save(dossier);
             return enregistre;
         });

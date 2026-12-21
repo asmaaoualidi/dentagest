@@ -276,17 +276,26 @@ CREATE TABLE dossiermedical (
                                 patient_id BIGINT NOT NULL,
                                 date_creation DATE NOT NULL,
                                 observations TEXT,
+                                -- BF-09 : médecin traitant du patient (un seul, facultatif, parmi les comptes médecin).
+                                medecin_id BIGINT NULL,
 
                                 CONSTRAINT pk_dossiermedical PRIMARY KEY (id),
                                 CONSTRAINT uq_dossier_patient UNIQUE (patient_id),
                                 CONSTRAINT fk_dossier_patient
-                                    FOREIGN KEY (patient_id) REFERENCES patient(id)
+                                    FOREIGN KEY (patient_id) REFERENCES patient(id),
+                                CONSTRAINT fk_dossier_medecin
+                                    FOREIGN KEY (medecin_id) REFERENCES medecin(id)
 );
 
 -- Un dossier pour chacun des 20 patients de test, avec le même identifiant que le patient
 -- (les consultations de test d'Asmaa utilisent les dossiers 1 à 3).
 INSERT INTO dossiermedical (id, patient_id, date_creation)
 SELECT id, id, CURDATE() FROM patient;
+
+-- Médecin traitant de quelques patients de test (BF-09) : Dr Tazi (2) et Dr Benjelloun (3).
+UPDATE dossiermedical SET medecin_id = 2 WHERE patient_id IN (1, 2, 3, 4, 5);
+UPDATE dossiermedical SET medecin_id = 3 WHERE patient_id IN (6, 7, 8);
+UPDATE dossiermedical SET observations = 'Patient anxieux : prévoir des séances courtes.' WHERE patient_id = 1;
 
 -- MODULE 2 : RENDEZ-VOUS
 

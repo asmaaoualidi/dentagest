@@ -4,12 +4,17 @@ import com.dentagest.config.ApplicationContext;
 import com.dentagest.domain.DossierMedical;
 import com.dentagest.domain.Sexe;
 import com.dentagest.domain.TypeRole;
+import com.dentagest.dto.dossier.DossierMedicalDto;
 import com.dentagest.dto.patient.PatientCreateRequest;
 import com.dentagest.dto.patient.PatientDto;
+import com.dentagest.dto.patient.PatientPageDto;
+import com.dentagest.exceptions.AccesRefuseException;
 import com.dentagest.exceptions.RepositoryException;
+import com.dentagest.exceptions.ValidationException;
 import com.dentagest.repository.api.DossierMedicalRepo;
 import com.dentagest.repository.jdbcMySql.PatientRepoImpl;
 import com.dentagest.securite.UtilisateurCourant;
+import com.dentagest.service.api.DossierMedicalService;
 import com.dentagest.service.api.PatientService;
 import com.dentagest.service.impl.PatientFormValidatorImpl;
 import com.dentagest.service.impl.PatientServiceImpl;
@@ -67,6 +72,19 @@ public class DemoPatients {
                 public Long findIdByPatient(Long idPatient) {
                     return null;
                 }
+
+                @Override
+                public DossierMedical findByPatient(Long idPatient) {
+                    return null;
+                }
+
+                @Override
+                public void updateMedecinTraitant(Long idDossier, Long idMedecin) {
+                }
+
+                @Override
+                public void updateObservations(Long idDossier, String observations) {
+                }
             };
             PatientService serviceEnPanne = new PatientServiceImpl(new PatientRepoImpl(connection), dossierEnPanne,
                     new PatientFormValidatorImpl(), ctx.getControleAcces(), ctx.getTransactions());
@@ -91,11 +109,65 @@ public class DemoPatients {
             mesurer(patients, PREFIXE_CIN + "1250", "recherche par CIN");
             mesurer(patients, "Fictif", "recherche qui renvoie " + NB_PATIENTS + " fiches");
             mesurer(patients, "", "liste complète");
+
+            // ---- Pagination (comme findPage du code du professeur)
+            PatientPageDto page1 = patients.listerPage(1, 10, "Fictif");
+            verifier("Pagination : 10 patients sur la première page", page1.patients().size() == 10);
+            verifier("Pagination : " + NB_PATIENTS + " trouvés, " + (NB_PATIENTS / 10) + " pages",
+                    page1.total() == NB_PATIENTS && page1.nombrePages() == NB_PATIENTS / 10);
+            verifier("Pagination : une page trop grande devient la dernière",
+                    patients.listerPage(999, 10, "Fictif").page() == NB_PATIENTS / 10);
+
+            // ---- BF-09 / CA-09 : dossier médical, médecin traitant et observations
+            DossierMedicalService dossiers = ctx.getDossierMedicalService();
+            DossierMedicalDto dossier = dossiers.trouverParPatient(p.idPatient());
+            verifier("BF-09 : la secrétaire voit le numéro du dossier (" + dossier.numero() + ")",
+                    dossier.numero().startsWith("DM-"));
+            Long idMedecin = dossiers.listerMedecins().get(0).idMedecin();
+            dossiers.choisirMedecinTraitant(p.idPatient(), idMedecin);
+            verifier("CA-09 : la secrétaire choisit le médecin traitant",
+                    idMedecin.equals(dossiers.trouverParPatient(p.idPatient()).idMedecinTraitant()));
+            Long idSecretaire = premierCompte(connection, "SECRETAIRE");
+            try {
+                dossiers.choisirMedecinTraitant(p.idPatient(), idSecretaire);
+                verifier("CA-09 : une secrétaire ne peut pas être médecin traitant", false);
+            } catch (ValidationException attendu) {
+                verifier("CA-09 : une secrétaire ne peut pas être médecin traitant", true);
+            }
+            try {
+                dossiers.modifierObservations(p.idPatient(), "Essai");
+                verifier("BNF-02 : la secrétaire ne modifie pas les observations", false);
+            } catch (AccesRefuseException attendu) {
+                verifier("BNF-02 : la secrétaire ne modifie pas les observations", true);
+            }
+
+            UtilisateurCourant.simuler("medecin.test", TypeRole.MEDECIN);
+            dossiers.modifierObservations(p.idPatient(), "Allergie à surveiller.");
+            verifier("BF-09 : le médecin enregistre les observations",
+                    "Allergie à surveiller.".equals(dossiers.trouverParPatient(p.idPatient()).observations()));
+            PatientDto creeParMedecin = patients.creer(nouveauPatient(PREFIXE_CIN + "3", "Testeur", "Troisieme"));
+            verifier("Le médecin peut ajouter un patient (mêmes droits que la secrétaire)",
+                    creeParMedecin.idPatient() != null);
+
+            UtilisateurCourant.simuler("secretaire.test", TypeRole.SECRETAIRE);
+            verifier("BNF-02 : la secrétaire ne voit pas les observations",
+                    dossiers.trouverParPatient(p.idPatient()).observations() == null);
         } finally {
             supprimerPatientsDeTest(connection);
             UtilisateurCourant.fermerSession();
         }
         System.out.println(echecs == 0 ? "\nTout est OK." : "\n" + echecs + " échec(s).");
+    }
+
+    /** Identifiant du premier compte du rôle donné (dans les données de démonstration). */
+    private static Long premierCompte(Connection connection, String role) throws SQLException {
+        String sql = "SELECT u.id FROM `user` u JOIN role r ON r.id = u.role_id WHERE r.nom = ? ORDER BY u.id LIMIT 1";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setString(1, role);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getLong(1) : null;
+            }
+        }
     }
 
     private static void mesurer(PatientService patients, String motCle, String libelle) {

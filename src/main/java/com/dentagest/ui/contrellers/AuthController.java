@@ -1,5 +1,6 @@
 package com.dentagest.ui.contrellers;
 
+import com.dentagest.dto.utilisateur.ProfilDto;
 import com.dentagest.exceptions.RepositoryException;
 import com.dentagest.exceptions.ServiceException;
 import com.dentagest.exceptions.ValidationException;
@@ -41,6 +42,24 @@ public class AuthController {
         try {
             authService.changerMotDePasse(new String(ancien), new String(nouveau), new String(confirmation));
             return Resultat.ok(null, "Votre mot de passe a été modifié.");
+        } catch (ValidationException e) {
+            return Resultat.echec("Veuillez corriger les champs en rouge.", e.getErreurs());
+        } catch (ServiceException | RepositoryException e) {
+            return Resultat.echec(e.getMessage());
+        }
+    }
+
+    public Resultat<ProfilDto> monProfil() {
+        try {
+            return Resultat.ok(authService.monProfil(), null);
+        } catch (ServiceException | RepositoryException e) {
+            return Resultat.echec(e.getMessage());
+        }
+    }
+
+    public Resultat<ProfilDto> modifierMonProfil(String nom, String prenom, String telephone) {
+        try {
+            return Resultat.ok(authService.modifierMonProfil(nom, prenom, telephone), "Votre profil a été modifié.");
         } catch (ValidationException e) {
             return Resultat.echec("Veuillez corriger les champs en rouge.", e.getErreurs());
         } catch (ServiceException | RepositoryException e) {
