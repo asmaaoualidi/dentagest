@@ -22,7 +22,7 @@ public enum Droit {
     CATALOGUE_ACTES("Catalogues", "Gérer les actes et leurs prix de base",        AUCUN,      CONSULTER,  GERER),
     CATALOGUE_MEDICAMENTS("Catalogues", "Gérer les médicaments",                  AUCUN,      CONSULTER,  GERER),
 
-    PATIENTS("Patients", "Créer, modifier, rechercher et consulter un patient",   AUCUN,      GERER,      CONSULTER),
+    PATIENTS("Patients", "Créer, modifier, rechercher et consulter un patient",   AUCUN,      GERER,      GERER),
     DOSSIER_MEDICAL("Dossier médical", "Consulter le dossier médical",            AUCUN,      AUCUN,      GERER),
     ANTECEDENTS("Antécédents", "Gérer la liste de référence et les antécédents d'un patient", AUCUN, AUCUN, GERER),
 
