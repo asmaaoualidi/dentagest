@@ -24,7 +24,9 @@ import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
+import javax.swing.JMenuItem;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
@@ -63,9 +65,11 @@ public class ConsultationsView extends JPanel {
     private final BoutonArrondi boutonModifier = new BoutonArrondi("Modifier", BoutonArrondi.Style.SECONDAIRE);
     private final BoutonArrondi boutonAjouterActe = new BoutonArrondi("Ajouter un acte", BoutonArrondi.Style.SECONDAIRE);
     private final BoutonArrondi boutonRetirerActe = new BoutonArrondi("Retirer l'acte", BoutonArrondi.Style.SECONDAIRE);
-    private final BoutonArrondi boutonOrdonnance = new BoutonArrondi("Établir ordonnance", BoutonArrondi.Style.PRINCIPAL);
-    private final BoutonArrondi boutonCertificat = new BoutonArrondi("Établir certificat", BoutonArrondi.Style.PRINCIPAL);
-    private final BoutonArrondi boutonDocuments = new BoutonArrondi("Ordonnances et certificats", BoutonArrondi.Style.SECONDAIRE);
+    private final BoutonArrondi boutonDocuments = new BoutonArrondi("Ordonnances / Certificats \u25BE", BoutonArrondi.Style.PRINCIPAL);
+    private final JPopupMenu menuDocuments = new JPopupMenu();
+    private final BoutonArrondi boutonTerminer = new BoutonArrondi("Terminer", BoutonArrondi.Style.PRINCIPAL);
+    /** Vrai si la consultation sélectionnée est terminée (non modifiable). */
+    private boolean terminee;
 
     private Long idDossier;
     private String nomPatient = "";
@@ -155,16 +159,28 @@ public class ConsultationsView extends JPanel {
         boutonModifier.addActionListener(e -> modifier());
         boutonAjouterActe.addActionListener(e -> ajouterActe());
         boutonRetirerActe.addActionListener(e -> retirerActe());
-        boutonOrdonnance.addActionListener(e -> etablirOrdonnance());
-        boutonCertificat.addActionListener(e -> etablirCertificat());
-        boutonDocuments.addActionListener(e -> voirDocuments());
-        JPanel actions = new JPanel(new GridLayout(2, 4, 10, 10));
+        ajouterChoix("Établir ordonnance", this::etablirOrdonnance);
+        ajouterChoix("Établir certificat", this::etablirCertificat);
+        menuDocuments.addSeparator();
+        ajouterChoix("Voir et exporter en PDF", this::voirDocuments);
+        // La liste s'ouvre au-dessus du bouton, car il est en bas de la fenêtre.
+        boutonDocuments.addActionListener(e -> menuDocuments.show(boutonDocuments, 0,
+                -menuDocuments.getPreferredSize().height));
+        boutonTerminer.addActionListener(e -> terminer());
+        JPanel actions = new JPanel(new GridLayout(0, 3, 10, 10));
         actions.setOpaque(false);
         for (BoutonArrondi b : List.of(boutonNouvelle, boutonModifier, boutonAjouterActe, boutonRetirerActe,
-                boutonOrdonnance, boutonCertificat, boutonDocuments)) {
+                boutonDocuments, boutonTerminer)) {
             actions.add(b);
         }
         return actions;
+    }
+
+    private void ajouterChoix(String texte, Runnable action) {
+        JMenuItem choix = new JMenuItem(texte);
+        choix.setFont(Theme.police(Font.PLAIN, 14));
+        choix.addActionListener(e -> action.run());
+        menuDocuments.add(choix);
     }
 
     // ------------------------------------------------------------------ chargement
@@ -254,6 +270,7 @@ public class ConsultationsView extends JPanel {
     }
 
     private void afficherDetail(ConsultationDto c) {
+        terminee = false;
         if (c == null) {
             resume.setText("Sélectionnez une consultation.");
             modeleActes.remplir(new ArrayList<>());
@@ -262,6 +279,12 @@ public class ConsultationsView extends JPanel {
         }
         resume.setText("Diagnostic : " + (c.diagnostic() == null ? "-" : c.diagnostic())
                 + "\nRemarque : " + (c.remarque() == null ? "-" : c.remarque()));
+        Resultat<Boolean> etat = consultations.estTerminee(c.idConsultation());
+        // En cas d'erreur de lecture, on bloque la modification par prudence.
+        terminee = !etat.succes() || etat.valeur();
+        if (etat.succes() && terminee) {
+            resume.append("\nConsultation terminée (non modifiable)");
+        }
         modeleActes.remplir(c.actes());
         total.setText("Total : " + c.total().toPlainString() + " MAD");
     }
@@ -296,11 +319,10 @@ public class ConsultationsView extends JPanel {
         boolean consultation = courante != null;
         boolean acte = tableActes.getSelectedRow() >= 0;
         boutonNouvelle.setEnabled(dossier);
-        boutonModifier.setEnabled(consultation);
-        boutonAjouterActe.setEnabled(consultation);
-        boutonRetirerActe.setEnabled(consultation && acte);
-        boutonOrdonnance.setEnabled(consultation);
-        boutonCertificat.setEnabled(consultation);
+        boutonModifier.setEnabled(consultation && !terminee);
+        boutonAjouterActe.setEnabled(consultation && !terminee);
+        boutonRetirerActe.setEnabled(consultation && acte && !terminee);
+        boutonTerminer.setEnabled(consultation && !terminee);
         boutonDocuments.setEnabled(consultation);
     }
 
@@ -308,7 +330,7 @@ public class ConsultationsView extends JPanel {
 
     private void nouvelle() {
         ConsultationFormDialog d = new ConsultationFormDialog(SwingUtilities.getWindowAncestor(this),
-                consultations, idDossier, null, ConsultationFormDialog.Mode.CREATION);
+                consultations, idDossier, null, ConsultationFormDialog.Mode.CREATION, actes);
         d.setVisible(true);
         if (d.getResultat() != null) {
             chargerConsultationsEnGardant(d.getResultat().idConsultation());
@@ -317,7 +339,7 @@ public class ConsultationsView extends JPanel {
 
     private void modifier() {
         ConsultationFormDialog d = new ConsultationFormDialog(SwingUtilities.getWindowAncestor(this),
-                consultations, idDossier, courante, ConsultationFormDialog.Mode.MODIFICATION);
+                consultations, idDossier, courante, ConsultationFormDialog.Mode.MODIFICATION, actes);
         d.setVisible(true);
         if (d.getResultat() != null) {
             actualiserApresChangement(d.getResultat());
@@ -368,6 +390,18 @@ public class ConsultationsView extends JPanel {
         if (d.getResultat() != null) {
             Messages.information(this, "Le certificat a été enregistré. Il est disponible dans "
                     + "« Ordonnances et certificats » pour l'export PDF.");
+        }
+    }
+
+    private void terminer() {
+        if (!Messages.confirmer(this, "Terminer la consultation ? Elle ne sera plus modifiable.")) {
+            return;
+        }
+        Resultat<Boolean> resultat = consultations.terminer(courante.idConsultation());
+        if (resultat.succes()) {
+            chargerConsultationsEnGardant(courante.idConsultation());
+        } else {
+            Messages.erreur(this, resultat.message());
         }
     }
 

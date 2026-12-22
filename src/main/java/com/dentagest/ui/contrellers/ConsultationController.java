@@ -46,7 +46,8 @@ public class ConsultationController {
         }
     }
 
-    public Resultat<ConsultationDto> creer(Long idDossier, String dateTexte, String diagnostic, String remarque) {
+    public Resultat<ConsultationDto> creer(Long idDossier, String dateTexte, String diagnostic, String remarque,
+                                           List<Long> idActs) {
         Long idMedecin = UtilisateurCourant.getIdUser();
         if (idMedecin == null) {
             return Resultat.echec("Médecin non identifié : ouvrez la session avec un compte médecin de la base.");
@@ -57,8 +58,8 @@ public class ConsultationController {
             return Resultat.echec(MESSAGE_CHAMPS, erreursDate);
         }
         try {
-            ConsultationDto cree = consultationService.creer(
-                    new ConsultationCreateRequest(idDossier, idMedecin, date, diagnostic, remarque));
+            ConsultationDto cree = consultationService.creerAvecActes(
+                    new ConsultationCreateRequest(idDossier, idMedecin, date, diagnostic, remarque), idActs);
             return Resultat.ok(cree, "La consultation a été enregistrée.");
         } catch (ValidationException e) {
             return Resultat.echec(MESSAGE_CHAMPS, e.getErreurs());
@@ -108,6 +109,23 @@ public class ConsultationController {
         try {
             ConsultationDto maj = consultationService.retirerActe(idConsultation, idConsultationActe);
             return Resultat.ok(maj, "L'acte a été retiré.");
+        } catch (ServiceException | RepositoryException e) {
+            return Resultat.echec(e.getMessage());
+        }
+    }
+
+    public Resultat<Boolean> estTerminee(Long idConsultation) {
+        try {
+            return Resultat.ok(consultationService.estTerminee(idConsultation), null);
+        } catch (ServiceException | RepositoryException e) {
+            return Resultat.echec(e.getMessage());
+        }
+    }
+
+    public Resultat<Boolean> terminer(Long idConsultation) {
+        try {
+            consultationService.terminer(idConsultation);
+            return Resultat.ok(true, "La consultation est terminée.");
         } catch (ServiceException | RepositoryException e) {
             return Resultat.echec(e.getMessage());
         }

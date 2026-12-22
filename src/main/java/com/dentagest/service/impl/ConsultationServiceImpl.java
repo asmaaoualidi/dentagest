@@ -62,6 +62,12 @@ public class ConsultationServiceImpl implements ConsultationService {
 
     @Override
     public ConsultationDto creer(ConsultationCreateRequest r) {
+        return creerAvecActes(r, List.of());
+    }
+
+    /** Tout ou rien : si un acte échoue, la consultation n'est pas enregistrée. */
+    @Override
+    public ConsultationDto creerAvecActes(ConsultationCreateRequest r, List<Long> idActs) {
         controleAcces.verifierGestion(Droit.CONSULTATIONS);
         Map<String, String> erreurs = validator.valider(r);
         if (!erreurs.isEmpty()) {
@@ -73,7 +79,27 @@ public class ConsultationServiceImpl implements ConsultationService {
         c.setDateConsultation(r.dateConsultation());
         c.setDiagnostic(texteOuNull(r.diagnostic()));
         c.setRemarque(texteOuNull(r.remarque()));
-        return versDto(transactions.executer(() -> consultationRepo.save(c)));
+        List<Act> actesChoisis = new ArrayList<>();
+        for (Long idAct : idActs) {
+            Act act = actRepo.findById(idAct);
+            if (act == null) {
+                throw new ServiceException("Acte introuvable : " + idAct);
+            }
+            actesChoisis.add(act);
+        }
+        Long id = transactions.executer(() -> {
+            Long idConsultation = consultationRepo.save(c).getIdConsultation();
+            for (Act act : actesChoisis) {
+                ConsultationActe realise = new ConsultationActe();
+                realise.setIdConsultation(idConsultation);
+                realise.setIdAct(act.getIdAct());
+                realise.setPrixApplique(act.getPrixBase());
+                consultationRepo.ajouterActe(realise);
+            }
+            consultationRepo.recalculerTotal(idConsultation);
+            return idConsultation;
+        });
+        return versDto(consultationExistante(id));
     }
 
     @Override
@@ -84,6 +110,7 @@ public class ConsultationServiceImpl implements ConsultationService {
             throw new ValidationException(erreurs);
         }
         Consultation c = consultationExistante(r.idConsultation());
+        verifierNonTerminee(c.getIdConsultation());
         c.setDateConsultation(r.dateConsultation());
         c.setDiagnostic(texteOuNull(r.diagnostic()));
         c.setRemarque(texteOuNull(r.remarque()));
@@ -100,6 +127,7 @@ public class ConsultationServiceImpl implements ConsultationService {
             throw new ValidationException(erreurs);
         }
         Consultation consultation = consultationExistante(r.idConsultation());
+        verifierNonTerminee(consultation.getIdConsultation());
         Act act = actRepo.findById(r.idAct());
         if (act == null) {
             throw new ServiceException("Acte introuvable : " + r.idAct());
@@ -124,6 +152,7 @@ public class ConsultationServiceImpl implements ConsultationService {
     public ConsultationDto retirerActe(Long idConsultation, Long idConsultationActe) {
         controleAcces.verifierGestion(Droit.CONSULTATIONS);
         Consultation consultation = consultationExistante(idConsultation);
+        verifierNonTerminee(consultation.getIdConsultation());
         boolean appartient = false;
         for (ConsultationActe a : consultation.getActes()) {
             if (a.getIdConsultationActe().equals(idConsultationActe)) {
@@ -140,6 +169,25 @@ public class ConsultationServiceImpl implements ConsultationService {
             return null;
         });
         return versDto(consultationExistante(idConsultation));
+    }
+
+    @Override
+    public boolean estTerminee(Long idConsultation) {
+        controleAcces.verifierConsultation(Droit.CONSULTATIONS);
+        return consultationRepo.estTerminee(idConsultation);
+    }
+
+    @Override
+    public void terminer(Long idConsultation) {
+        controleAcces.verifierGestion(Droit.CONSULTATIONS);
+        consultationExistante(idConsultation);
+        consultationRepo.terminer(idConsultation);
+    }
+
+    private void verifierNonTerminee(Long idConsultation) {
+        if (consultationRepo.estTerminee(idConsultation)) {
+            throw new ServiceException("Consultation terminée : elle n'est plus modifiable.");
+        }
     }
 
     private Consultation consultationExistante(Long idConsultation) {

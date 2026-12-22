@@ -23,4 +23,9 @@ public interface ConsultationRepo extends CrudRepo<Consultation, Long> {
 
     /** Recalcule et enregistre total = somme des prix appliqués (BF-17), puis le renvoie. */
     BigDecimal recalculerTotal(Long idConsultation);
+
+    /** Vrai si la consultation a été terminée : elle n'est plus modifiable. */
+    boolean estTerminee(Long idConsultation);
+
+    void terminer(Long idConsultation);
 }

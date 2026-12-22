@@ -23,4 +23,13 @@ public interface ConsultationService {
 
     /** Retire un acte et recalcule le total. Renvoie la consultation à jour. */
     ConsultationDto retirerActe(Long idConsultation, Long idConsultationActe);
+
+    /** Vrai si la consultation est terminée. */
+    boolean estTerminee(Long idConsultation);
+
+    /** Termine la consultation : ensuite, ni elle ni ses actes ne sont modifiables. */
+    void terminer(Long idConsultation);
+
+    /** Crée la consultation et ses actes (au prix de base) dans une seule transaction. */
+    ConsultationDto creerAvecActes(ConsultationCreateRequest requete, java.util.List<Long> idActs);
 }
