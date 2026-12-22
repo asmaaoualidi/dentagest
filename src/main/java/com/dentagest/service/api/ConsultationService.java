@@ -29,4 +29,7 @@ public interface ConsultationService {
 
     /** Termine la consultation : ensuite, ni elle ni ses actes ne sont modifiables. */
     void terminer(Long idConsultation);
+
+    /** Crée la consultation et ses actes (au prix de base) dans une seule transaction. */
+    ConsultationDto creerAvecActes(ConsultationCreateRequest requete, java.util.List<Long> idActs);
 }

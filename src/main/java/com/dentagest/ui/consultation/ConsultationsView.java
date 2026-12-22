@@ -330,7 +330,7 @@ public class ConsultationsView extends JPanel {
 
     private void nouvelle() {
         ConsultationFormDialog d = new ConsultationFormDialog(SwingUtilities.getWindowAncestor(this),
-                consultations, idDossier, null, ConsultationFormDialog.Mode.CREATION);
+                consultations, idDossier, null, ConsultationFormDialog.Mode.CREATION, actes);
         d.setVisible(true);
         if (d.getResultat() != null) {
             chargerConsultationsEnGardant(d.getResultat().idConsultation());
@@ -339,7 +339,7 @@ public class ConsultationsView extends JPanel {
 
     private void modifier() {
         ConsultationFormDialog d = new ConsultationFormDialog(SwingUtilities.getWindowAncestor(this),
-                consultations, idDossier, courante, ConsultationFormDialog.Mode.MODIFICATION);
+                consultations, idDossier, courante, ConsultationFormDialog.Mode.MODIFICATION, actes);
         d.setVisible(true);
         if (d.getResultat() != null) {
             actualiserApresChangement(d.getResultat());
