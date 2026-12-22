@@ -84,6 +84,7 @@ public class ConsultationServiceImpl implements ConsultationService {
             throw new ValidationException(erreurs);
         }
         Consultation c = consultationExistante(r.idConsultation());
+        verifierNonTerminee(c.getIdConsultation());
         c.setDateConsultation(r.dateConsultation());
         c.setDiagnostic(texteOuNull(r.diagnostic()));
         c.setRemarque(texteOuNull(r.remarque()));
@@ -100,6 +101,7 @@ public class ConsultationServiceImpl implements ConsultationService {
             throw new ValidationException(erreurs);
         }
         Consultation consultation = consultationExistante(r.idConsultation());
+        verifierNonTerminee(consultation.getIdConsultation());
         Act act = actRepo.findById(r.idAct());
         if (act == null) {
             throw new ServiceException("Acte introuvable : " + r.idAct());
@@ -124,6 +126,7 @@ public class ConsultationServiceImpl implements ConsultationService {
     public ConsultationDto retirerActe(Long idConsultation, Long idConsultationActe) {
         controleAcces.verifierGestion(Droit.CONSULTATIONS);
         Consultation consultation = consultationExistante(idConsultation);
+        verifierNonTerminee(consultation.getIdConsultation());
         boolean appartient = false;
         for (ConsultationActe a : consultation.getActes()) {
             if (a.getIdConsultationActe().equals(idConsultationActe)) {
@@ -140,6 +143,25 @@ public class ConsultationServiceImpl implements ConsultationService {
             return null;
         });
         return versDto(consultationExistante(idConsultation));
+    }
+
+    @Override
+    public boolean estTerminee(Long idConsultation) {
+        controleAcces.verifierConsultation(Droit.CONSULTATIONS);
+        return consultationRepo.estTerminee(idConsultation);
+    }
+
+    @Override
+    public void terminer(Long idConsultation) {
+        controleAcces.verifierGestion(Droit.CONSULTATIONS);
+        consultationExistante(idConsultation);
+        consultationRepo.terminer(idConsultation);
+    }
+
+    private void verifierNonTerminee(Long idConsultation) {
+        if (consultationRepo.estTerminee(idConsultation)) {
+            throw new ServiceException("Consultation terminée : elle n'est plus modifiable.");
+        }
     }
 
     private Consultation consultationExistante(Long idConsultation) {

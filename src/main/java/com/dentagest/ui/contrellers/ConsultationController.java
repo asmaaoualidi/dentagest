@@ -113,6 +113,23 @@ public class ConsultationController {
         }
     }
 
+    public Resultat<Boolean> estTerminee(Long idConsultation) {
+        try {
+            return Resultat.ok(consultationService.estTerminee(idConsultation), null);
+        } catch (ServiceException | RepositoryException e) {
+            return Resultat.echec(e.getMessage());
+        }
+    }
+
+    public Resultat<Boolean> terminer(Long idConsultation) {
+        try {
+            consultationService.terminer(idConsultation);
+            return Resultat.ok(true, "La consultation est terminée.");
+        } catch (ServiceException | RepositoryException e) {
+            return Resultat.echec(e.getMessage());
+        }
+    }
+
     private LocalDate lireDate(String texte, Map<String, String> erreurs) {
         if (texte == null || texte.trim().isEmpty()) {
             return null; // le validateur signale « date obligatoire »

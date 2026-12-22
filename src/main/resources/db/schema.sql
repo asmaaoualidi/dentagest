@@ -349,6 +349,7 @@ CREATE TABLE consultation (
                               diagnostic       VARCHAR(500),
                               remarque         VARCHAR(500),
                               total            DECIMAL(10,2) NOT NULL DEFAULT 0,
+                              terminee         BOOLEAN       NOT NULL DEFAULT FALSE,
                               CONSTRAINT pk_consultation PRIMARY KEY (id),
                               CONSTRAINT chk_consultation_total CHECK (total >= 0),
                               CONSTRAINT fk_consultation_dossier FOREIGN KEY (dossier_id) REFERENCES dossiermedical (id),

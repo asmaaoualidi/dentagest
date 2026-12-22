@@ -9,13 +9,17 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.GridLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
 import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -34,6 +38,11 @@ public class MenuLateral extends JPanel {
     private final Map<String, JButton> boutons = new LinkedHashMap<>();
     private String pageActive;
 
+    /** Pages regroupées dans la liste déroulante « Catalogue ». */
+    private static final Set<String> PAGES_CATALOGUE = Set.of("ACTES", "MEDICAMENTS");
+    private final List<JButton> sousBoutons = new ArrayList<>();
+    private JButton boutonCatalogue;
+
     public MenuLateral(List<EntreeMenu> entrees, Consumer<String> navigation) {
         super(new BorderLayout());
         setBackground(Theme.BLEU);
@@ -46,12 +55,22 @@ public class MenuLateral extends JPanel {
         marque.setBorder(BorderFactory.createEmptyBorder(0, 1, 26, 0));
         add(marque, BorderLayout.NORTH);
 
-        JPanel liste = new JPanel(new GridLayout(0, 1, 0, 6));
+        // GridBagLayout : un bouton masqué ne laisse pas de vide dans le menu.
+        JPanel liste = new JPanel(new GridBagLayout());
         liste.setOpaque(false);
         for (EntreeMenu entree : entrees) {
             JButton bouton = creerBouton(entree, navigation);
             boutons.put(entree.page(), bouton);
-            liste.add(bouton);
+            if (PAGES_CATALOGUE.contains(entree.page())) {
+                if (boutonCatalogue == null) {
+                    boutonCatalogue = creerBoutonCatalogue();
+                    ajouter(liste, boutonCatalogue);
+                }
+                bouton.setBorder(BorderFactory.createEmptyBorder(9, 34, 9, 16));
+                bouton.setVisible(false);
+                sousBoutons.add(bouton);
+            }
+            ajouter(liste, bouton);
         }
         JPanel haut = new JPanel(new BorderLayout());
         haut.setOpaque(false);
@@ -68,11 +87,46 @@ public class MenuLateral extends JPanel {
     /** Met en évidence l'entrée de la page affichée. */
     public void activer(String page) {
         pageActive = page;
+        if (PAGES_CATALOGUE.contains(page)) {
+            ouvrirCatalogue(true);
+        }
         for (Map.Entry<String, JButton> entree : boutons.entrySet()) {
             boolean active = entree.getKey().equals(page);
             entree.getValue().setForeground(active ? Theme.BLEU : Color.WHITE);
             entree.getValue().repaint();
         }
+    }
+
+    private void ajouter(JPanel liste, JButton bouton) {
+        GridBagConstraints c = new GridBagConstraints();
+        c.gridwidth = GridBagConstraints.REMAINDER;
+        c.fill = GridBagConstraints.HORIZONTAL;
+        c.weightx = 1;
+        c.insets = new Insets(0, 0, 6, 0);
+        liste.add(bouton, c);
+    }
+
+    /** Titre « Catalogue » : un clic affiche ou masque Actes et Médicaments. */
+    private JButton creerBoutonCatalogue() {
+        JButton bouton = new JButton("Catalogue  \u25BE");
+        bouton.setHorizontalAlignment(SwingConstants.LEFT);
+        bouton.setFont(Theme.police(Font.BOLD, 14));
+        bouton.setForeground(Color.WHITE);
+        bouton.setContentAreaFilled(false);
+        bouton.setBorderPainted(false);
+        bouton.setFocusPainted(false);
+        bouton.setOpaque(false);
+        bouton.setBorder(BorderFactory.createEmptyBorder(11, 16, 11, 16));
+        bouton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        bouton.addActionListener(e -> ouvrirCatalogue(!sousBoutons.get(0).isVisible()));
+        return bouton;
+    }
+
+    private void ouvrirCatalogue(boolean ouvert) {
+        sousBoutons.forEach(b -> b.setVisible(ouvert));
+        boutonCatalogue.setText(ouvert ? "Catalogue  \u25B4" : "Catalogue  \u25BE");
+        revalidate();
+        repaint();
     }
 
     private JButton creerBouton(EntreeMenu entree, Consumer<String> navigation) {

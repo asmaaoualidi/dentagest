@@ -213,4 +213,28 @@ public class ConsultationRepoImpl implements ConsultationRepo {
         }
         return consultations;
     }
+
+    @Override
+    public boolean estTerminee(Long idConsultation) {
+        String sql = "SELECT terminee FROM consultation WHERE id = ?";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, idConsultation);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() && rs.getBoolean(1);
+            }
+        } catch (SQLException e) {
+            throw new RepositoryException("Erreur pendant la lecture de la consultation " + idConsultation, e);
+        }
+    }
+
+    @Override
+    public void terminer(Long idConsultation) {
+        String sql = "UPDATE consultation SET terminee = TRUE WHERE id = ?";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, idConsultation);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new RepositoryException("Erreur pendant la clôture de la consultation " + idConsultation, e);
+        }
+    }
 }
