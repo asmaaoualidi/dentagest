@@ -2,7 +2,7 @@ package com.dentagest;
 
 import com.dentagest.config.ApplicationContext;
 import com.dentagest.ui.layout.FenetrePrincipale;
-import com.dentagest.ui.contrellers.AuthController;
+import com.dentagest.ui.controller.AuthController;
 import com.dentagest.ui.session.ConnexionDialog;
 import com.dentagest.ui.theme.Messages;
 import com.dentagest.ui.theme.Theme;

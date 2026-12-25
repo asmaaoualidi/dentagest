@@ -1,4 +1,4 @@
-package com.dentagest.ui.contrellers;
+package com.dentagest.ui.controller;
 
 import com.dentagest.dto.ordonnance.OrdonnanceCreateRequest;
 import com.dentagest.dto.ordonnance.OrdonnanceDto;
@@ -9,6 +9,7 @@ import com.dentagest.exceptions.ValidationException;
 import com.dentagest.pdf.DocumentsPdfService;
 import com.dentagest.securite.UtilisateurCourant;
 import com.dentagest.service.api.OrdonnanceService;
+
 import java.io.File;
 import java.util.List;
 

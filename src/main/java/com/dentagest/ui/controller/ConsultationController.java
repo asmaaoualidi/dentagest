@@ -1,4 +1,4 @@
-package com.dentagest.ui.contrellers;
+package com.dentagest.ui.controller;
 
 import com.dentagest.dto.consultation.ActeRealiseRequest;
 import com.dentagest.dto.consultation.ConsultationCreateRequest;
@@ -9,6 +9,7 @@ import com.dentagest.exceptions.ServiceException;
 import com.dentagest.exceptions.ValidationException;
 import com.dentagest.securite.UtilisateurCourant;
 import com.dentagest.service.api.ConsultationService;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;

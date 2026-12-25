@@ -1,7 +1,7 @@
 package com.dentagest.ui.session;
 
-import com.dentagest.ui.contrellers.AuthController;
-import com.dentagest.ui.contrellers.Resultat;
+import com.dentagest.ui.controller.AuthController;
+import com.dentagest.ui.controller.Resultat;
 import com.dentagest.ui.theme.BoutonArrondi;
 import com.dentagest.ui.theme.Formulaire;
 import com.dentagest.ui.theme.Messages;

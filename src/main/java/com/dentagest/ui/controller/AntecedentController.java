@@ -1,4 +1,4 @@
-package com.dentagest.ui.contrellers;
+package com.dentagest.ui.controller;
 
 import com.dentagest.dto.antecedent.AntecedentDto;
 import com.dentagest.dto.antecedent.AntecedentRequest;
@@ -6,6 +6,7 @@ import com.dentagest.exceptions.RepositoryException;
 import com.dentagest.exceptions.ServiceException;
 import com.dentagest.exceptions.ValidationException;
 import com.dentagest.service.api.AntecedentService;
+
 import java.util.List;
 
 /** Reçoit les actions des écrans d'antécédents et appelle AntecedentService. */

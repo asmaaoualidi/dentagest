@@ -1,4 +1,3 @@
-
 package com.dentagest.securite;
 
 import static com.dentagest.securite.NiveauAcces.AUCUN;
@@ -23,7 +22,7 @@ public enum Droit {
     CATALOGUE_MEDICAMENTS("Catalogues", "Gérer les médicaments",                  AUCUN,      CONSULTER,  GERER),
 
     PATIENTS("Patients", "Créer, modifier, rechercher et consulter un patient",   AUCUN,      GERER,      GERER),
-    DOSSIER_MEDICAL("Dossier médical", "Consulter le dossier médical",            AUCUN,      AUCUN,      GERER),
+    DOSSIER_MEDICAL("Dossier médical", "Consulter le dossier médical",            AUCUN,      CONSULTER,  GERER),
     ANTECEDENTS("Antécédents", "Gérer la liste de référence et les antécédents d'un patient", AUCUN, AUCUN, GERER),
 
     // Partie Mohamed : rendez-vous et agenda
@@ -34,12 +33,12 @@ public enum Droit {
     ORDONNANCES("Ordonnances", "Établir une ordonnance et ses prescriptions",     AUCUN,      AUCUN,      GERER),
     CERTIFICATS("Certificats", "Établir un certificat médical",                   AUCUN,      AUCUN,      GERER),
 
-    FACTURES("Facturation", "Établir une facture à partir d'une consultation",    AUCUN,      GERER,      AUCUN),
-    PAIEMENTS("Facturation", "Enregistrer un paiement",                           AUCUN,      GERER,      AUCUN),
+    FACTURES("Facturation", "Établir une facture à partir d'une consultation",    AUCUN,      GERER,      GERER),
+    PAIEMENTS("Facturation", "Enregistrer un paiement",                           AUCUN,      GERER,      GERER),
     SITUATION_FINANCIERE("Situation financière", "Consulter la situation financière d'un patient", AUCUN, CONSULTER, AUCUN),
 
     PDF_ORDONNANCES_CERTIFICATS("Export PDF", "Imprimer en PDF ordonnances et certificats", AUCUN, AUCUN, GERER),
-    PDF_FACTURES("Export PDF", "Imprimer en PDF les factures",                    AUCUN,      GERER,      AUCUN),
+    PDF_FACTURES("Export PDF", "Imprimer en PDF les factures",                    AUCUN,      GERER,      GERER),
 
     CHARGES_DEPENSES("Charges et dépenses", "Gérer les charges et enregistrer les dépenses", AUCUN, CONSULTER, GERER),
     CAISSE("Caisse", "Consulter la caisse (solde, entrées, sorties)",              AUCUN,      GERER,      CONSULTER);

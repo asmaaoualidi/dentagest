@@ -7,14 +7,17 @@ import com.dentagest.dto.dossier.MedecinChoixDto;
 import com.dentagest.dto.patient.PatientDto;
 import com.dentagest.securite.ControleAcces;
 import com.dentagest.securite.Droit;
+import com.dentagest.securite.UtilisateurCourant;
 import com.dentagest.ui.antecedent.PatientAntecedentsDialog;
 import com.dentagest.ui.consultation.ConsultationsView;
-import com.dentagest.ui.contrellers.AntecedentController;
-import com.dentagest.ui.contrellers.DossierMedicalController;
-import com.dentagest.ui.contrellers.Resultat;
+import com.dentagest.ui.controller.AntecedentController;
+import com.dentagest.ui.controller.DossierMedicalController;
+import com.dentagest.ui.controller.Resultat;
+import com.dentagest.ui.controller.FacturesDossierController;
 import com.dentagest.ui.theme.BoutonArrondi;
 import com.dentagest.ui.theme.Messages;
 import com.dentagest.ui.theme.Theme;
+import com.dentagest.ui.view.FacturesDossierPanel;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
@@ -45,11 +48,12 @@ import javax.swing.SwingWorker;
 /**
  * Fenêtre du dossier médical d'un patient (BF-09), ouverte depuis l'écran « Patients ».
  * Comme MedicalRecordPanel du code du professeur : en-tête du dossier, fiche du patient,
- * puis des onglets (« volets ») : Antécédents, Observations, Consultations.
+ * puis des onglets (« volets ») : Antécédents, Observations, Consultations, Factures.
  *
  * Droits (BNF-02) :
- *   - secrétaire : partie administrative seulement (numéro, date, fiche, médecin traitant) ;
- *   - médecin    : tout le dossier.
+ *   - secrétaire : partie administrative seulement (numéro, date, fiche, médecin traitant)
+ *                  + volet Factures (Droit.FACTURES) ;
+ *   - médecin    : tout le dossier (+ volet Factures si le droit FACTURES lui est donné).
  *
  * Le chargement se fait dans un SwingWorker (un thread en arrière-plan) pour que la fenêtre
  * s'affiche tout de suite avec « Chargement… » au lieu de rester figée.
@@ -67,6 +71,7 @@ public class DossierMedicalDialog extends JDialog {
     private final boolean voitAntecedents;
     private final boolean gereDossier;
     private final boolean voitConsultations;
+    private final boolean voitFactures;
 
     private final JLabel numero = Theme.titre("Dossier médical");
     private final JLabel dateCreation = Theme.sousTitre("Chargement…");
@@ -90,6 +95,7 @@ public class DossierMedicalDialog extends JDialog {
         this.voitAntecedents = acces.peutConsulter(Droit.ANTECEDENTS);
         this.gereDossier = acces.peutGerer(Droit.DOSSIER_MEDICAL);
         this.voitConsultations = acces.peutConsulter(Droit.CONSULTATIONS);
+        this.voitFactures = acces.peutConsulter(Droit.FACTURES);
 
         JPanel contenu = new JPanel(new BorderLayout(0, 14));
         contenu.setBackground(Theme.FOND);
@@ -105,7 +111,7 @@ public class DossierMedicalDialog extends JDialog {
         contenu.add(bas, BorderLayout.SOUTH);
 
         setContentPane(contenu);
-        setPreferredSize(new Dimension(voitConsultations ? 1100 : 760, voitConsultations ? 760 : 560));
+        setPreferredSize(new Dimension(voitConsultations || voitFactures ? 1100 : 760, voitConsultations || voitFactures ? 760 : 560));
         pack();
         setLocationRelativeTo(parent);
         charger();
@@ -168,7 +174,7 @@ public class DossierMedicalDialog extends JDialog {
     }
 
     private JComponent creerCentre() {
-        if (!voitAntecedents && !gereDossier && !voitConsultations) {
+        if (!voitAntecedents && !gereDossier && !voitConsultations && !voitFactures) {
             // Secrétaire : pas de données médicales (BNF-02).
             JPanel carte = Theme.carte();
             carte.setLayout(new BorderLayout());
@@ -189,6 +195,12 @@ public class DossierMedicalDialog extends JDialog {
             JPanel attente = new JPanel(new BorderLayout());
             attente.add(Theme.sousTitre("Chargement…"), BorderLayout.NORTH);
             volets.addTab("Consultations", attente);
+        }
+        if (voitFactures) {
+            // Volet ajouté à côté de « Consultations » : rempli après le chargement (il faut le numéro du dossier).
+            JPanel attenteFactures = new JPanel(new BorderLayout());
+            attenteFactures.add(Theme.sousTitre("Chargement…"), BorderLayout.NORTH);
+            volets.addTab("Factures", attenteFactures);
         }
         return volets;
     }
@@ -288,6 +300,13 @@ public class DossierMedicalDialog extends JDialog {
             ConsultationsView vue = new ConsultationsView(contexte);
             vue.afficherDossierDuPatient(dossier.idDossier(), patient.nomComplet());
             volets.setComponentAt(volets.indexOfTab("Consultations"), vue);
+        }
+        if (voitFactures) {
+            // Factures de CE patient : liste, facturation d'une consultation, paiement, PDF.
+            FacturesDossierPanel vueFactures = new FacturesDossierPanel();
+            new FacturesDossierController(vueFactures, contexte.factureService(), contexte.paiementService(),
+                    UtilisateurCourant.getRole().name(), dossier.idDossier());
+            volets.setComponentAt(volets.indexOfTab("Factures"), vueFactures);
         }
     }
 
