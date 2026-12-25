@@ -1,4 +1,4 @@
-package com.dentagest.ui.contrellers;
+package com.dentagest.ui.controller;
 
 import com.dentagest.dto.cabinet.CabinetDto;
 import com.dentagest.dto.cabinet.CabinetRequest;
@@ -7,6 +7,7 @@ import com.dentagest.exceptions.RepositoryException;
 import com.dentagest.exceptions.ServiceException;
 import com.dentagest.exceptions.ValidationException;
 import com.dentagest.service.api.CabinetService;
+
 import java.util.List;
 
 /** Reçoit les actions de l'écran Cabinets et appelle CabinetService. */

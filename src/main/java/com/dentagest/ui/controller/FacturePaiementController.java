@@ -30,6 +30,7 @@ public class FacturePaiementController {
     private final String role;
     private Long idFactureCourante; // facture affichée (lue et écrite uniquement sur l'EDT)
     private Resultat derniere;      // dernières données affichées (EDT uniquement)
+    private Runnable apresChangement; // appelé après une facture établie ou un paiement enregistré
 
     public FacturePaiementController(FacturePaiementPanel vue, FactureService factureService,
                                      PaiementService paiementService, String role) {
@@ -54,7 +55,38 @@ public class FacturePaiementController {
         }, r -> {
             afficher(r);
             vue.message("Facture " + r.facture().getNumero() + " établie : " + r.facture().getMontant() + " MAD.", true);
+            notifierChangement();
         });
+    }
+
+    /** Appelé par l'onglet « Factures » du dossier médical : ouvre une facture choisie dans la liste. */
+    public void ouvrir(Long idFacture) {
+        executer(() -> lire(idFacture), r -> {
+            afficher(r);
+            vue.message("Facture " + r.facture().getNumero() + " ouverte.", true);
+        });
+    }
+
+    /** Appelé par l'onglet « Factures » du dossier : établit la facture de la consultation choisie. */
+    public void etablir(Long idConsultation) {
+        executer(() -> {
+            Facture f = factureService.creerDepuisConsultation(role, idConsultation);
+            return lire(f.getIdFacture());
+        }, r -> {
+            afficher(r);
+            vue.message("Facture " + r.facture().getNumero() + " établie : " + r.facture().getMontant() + " MAD.", true);
+            notifierChangement();
+        });
+    }
+
+    public void setApresChangement(Runnable action) {
+        this.apresChangement = action;
+    }
+
+    private void notifierChangement() {
+        if (apresChangement != null) {
+            apresChangement.run();
+        }
     }
 
     private void ouvrirFacture() {
@@ -94,6 +126,7 @@ public class FacturePaiementController {
             afficher(r);
             vue.viderPaiement();
             vue.message("Paiement de " + montantFinal + " MAD enregistré. Reste à payer : " + r.reste() + " MAD.", true);
+            notifierChangement();
         });
     }
 

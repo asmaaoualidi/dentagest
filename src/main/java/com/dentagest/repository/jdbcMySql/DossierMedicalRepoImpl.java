@@ -58,6 +58,7 @@ public class DossierMedicalRepoImpl implements DossierMedicalRepo {
                         rs.getDate("date_creation").toLocalDate(), rs.getString("observations"), medecin);
             }
         } catch (SQLException e) {
+            e.printStackTrace(); // DIAGNOSTIC TEMPORAIRE : à retirer une fois le problème trouvé
             throw new RepositoryException("Erreur pendant la lecture du dossier du patient " + idPatient, e);
         }
     }
@@ -102,6 +103,7 @@ public class DossierMedicalRepoImpl implements DossierMedicalRepo {
                 return rs.next() ? rs.getLong("id") : null;
             }
         } catch (SQLException e) {
+            e.printStackTrace(); // DIAGNOSTIC TEMPORAIRE : à retirer une fois le problème trouvé
             throw new RepositoryException("Erreur pendant la lecture du dossier du patient " + idPatient, e);
         }
     }

@@ -1,4 +1,4 @@
-package com.dentagest.ui.contrellers;
+package com.dentagest.ui.controller;
 
 import com.dentagest.dto.dossier.DossierMedicalDto;
 import com.dentagest.dto.dossier.MedecinChoixDto;
@@ -6,6 +6,7 @@ import com.dentagest.exceptions.RepositoryException;
 import com.dentagest.exceptions.ServiceException;
 import com.dentagest.exceptions.ValidationException;
 import com.dentagest.service.api.DossierMedicalService;
+
 import java.util.List;
 
 /** Reçoit les actions de la fenêtre du dossier médical et renvoie un Resultat lisible. */

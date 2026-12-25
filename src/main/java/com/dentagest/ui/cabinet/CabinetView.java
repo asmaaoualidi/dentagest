@@ -2,8 +2,8 @@ package com.dentagest.ui.cabinet;
 
 import com.dentagest.dto.cabinet.CabinetDto;
 import com.dentagest.dto.cabinet.EnTeteDocumentDto;
-import com.dentagest.ui.contrellers.CabinetController;
-import com.dentagest.ui.contrellers.Resultat;
+import com.dentagest.ui.controller.CabinetController;
+import com.dentagest.ui.controller.Resultat;
 import com.dentagest.ui.theme.BoutonArrondi;
 import com.dentagest.ui.theme.LogoDentaGest;
 import com.dentagest.ui.theme.Messages;

@@ -2,9 +2,9 @@ package com.dentagest.ui.consultation;
 
 import com.dentagest.dto.catalogue.ActDto;
 import com.dentagest.dto.consultation.ConsultationDto;
-import com.dentagest.ui.contrellers.ActController;
-import com.dentagest.ui.contrellers.ConsultationController;
-import com.dentagest.ui.contrellers.Resultat;
+import com.dentagest.ui.controller.ActController;
+import com.dentagest.ui.controller.ConsultationController;
+import com.dentagest.ui.controller.Resultat;
 import com.dentagest.ui.theme.BoutonArrondi;
 import com.dentagest.ui.theme.Formulaire;
 import com.dentagest.ui.theme.Messages;

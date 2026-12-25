@@ -1,8 +1,8 @@
 package com.dentagest.ui.consultation;
 
 import com.dentagest.dto.certificat.CertificatDto;
-import com.dentagest.ui.contrellers.CertificatController;
-import com.dentagest.ui.contrellers.Resultat;
+import com.dentagest.ui.controller.CertificatController;
+import com.dentagest.ui.controller.Resultat;
 import com.dentagest.ui.theme.BoutonArrondi;
 import com.dentagest.ui.theme.Formulaire;
 import com.dentagest.ui.theme.Messages;

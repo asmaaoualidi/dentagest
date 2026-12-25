@@ -1,4 +1,4 @@
-package com.dentagest.ui.contrellers;
+package com.dentagest.ui.controller;
 
 import com.dentagest.domain.Sexe;
 import com.dentagest.dto.patient.PatientCreateRequest;
@@ -9,6 +9,7 @@ import com.dentagest.exceptions.RepositoryException;
 import com.dentagest.exceptions.ServiceException;
 import com.dentagest.exceptions.ValidationException;
 import com.dentagest.service.api.PatientService;
+
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;

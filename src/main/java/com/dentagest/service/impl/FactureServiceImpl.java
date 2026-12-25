@@ -4,6 +4,7 @@ package com.dentagest.service.impl;
 import com.dentagest.domain.Facture;
 import com.dentagest.domain.SituationFinanciere;
 import com.dentagest.domain.StatutFacture;
+import com.dentagest.dto.facture.ConsultationFacturableDto;
 import com.dentagest.exceptions.FinanceException;
 import com.dentagest.repository.api.ConsultationLectureRepo;
 import com.dentagest.repository.api.FactureRepo;
@@ -17,6 +18,7 @@ import com.dentagest.util.FinanceRules;
 import com.dentagest.util.Tx;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import lombok.AllArgsConstructor;
 
 @AllArgsConstructor
@@ -71,6 +73,18 @@ public class FactureServiceImpl implements FactureService {
             }
             return f;
         });
+    }
+
+    @Override
+    public List<Facture> listerParDossier(String role, Long idDossier) {
+        AccessControl.exiger(role, Action.FACTURER);
+        return Tx.execute(() -> factureRepo.findByDossier(idDossier));
+    }
+
+    @Override
+    public List<ConsultationFacturableDto> consultationsAFacturer(String role, Long idDossier) {
+        AccessControl.exiger(role, Action.FACTURER);
+        return Tx.execute(() -> factureRepo.findConsultationsAFacturer(idDossier));
     }
 
     /** Annulation (pas de suppression) ; refusée si un paiement existe déjà. */

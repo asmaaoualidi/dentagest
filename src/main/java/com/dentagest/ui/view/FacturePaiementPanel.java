@@ -49,6 +49,7 @@ public class FacturePaiementPanel extends JPanel {
     private final JButton btnPdf = Theme.bouton("Exporter en PDF", false);
 
     private boolean factureAffichee = false;
+    private JPanel zoneSaisieManuelle;
 
     private final DefaultTableModel modelePaiements = new DefaultTableModel(
             new Object[]{"Date", "Montant (MAD)", "Mode de paiement"}, 0) {
@@ -81,6 +82,8 @@ public class FacturePaiementPanel extends JPanel {
         g.gridx = 0; recherche.add(new JLabel("ou N° de facture existante"), g);
         g.gridx = 1; recherche.add(txtIdFacture, g);
         g.gridx = 2; recherche.add(btnOuvrir, g);
+
+        zoneSaisieManuelle = recherche;
 
         JPanel haut = new JPanel(new BorderLayout(0, 8));
         haut.setOpaque(false);
@@ -140,6 +143,14 @@ public class FacturePaiementPanel extends JPanel {
 
         btnPayer.setEnabled(false); // activé quand une facture avec un reste à payer est affichée
         btnPdf.setEnabled(false);   // activé quand une facture est affichée
+    }
+
+    /**
+     * Mode « dossier du patient » : on cache la saisie des numéros de consultation et de facture,
+     * car la facture est choisie dans la liste du dossier.
+     */
+    public void masquerSaisieManuelle() {
+        zoneSaisieManuelle.setVisible(false);
     }
 
     // ---- Abonnements des boutons (appelés par le contrôleur)
