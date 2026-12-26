@@ -1,8 +1,8 @@
 package com.dentagest.ui.acte;
 
 import com.dentagest.dto.catalogue.ActDto;
-import com.dentagest.ui.contrellers.ActController;
-import com.dentagest.ui.contrellers.Resultat;
+import com.dentagest.ui.controller.ActController;
+import com.dentagest.ui.controller.Resultat;
 import com.dentagest.ui.theme.BoutonArrondi;
 import com.dentagest.ui.theme.Formulaire;
 import com.dentagest.ui.theme.Messages;

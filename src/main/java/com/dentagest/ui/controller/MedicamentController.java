@@ -1,4 +1,4 @@
-package com.dentagest.ui.contrellers;
+package com.dentagest.ui.controller;
 
 import com.dentagest.dto.catalogue.MedicamentDto;
 import com.dentagest.dto.catalogue.MedicamentRequest;
@@ -6,6 +6,7 @@ import com.dentagest.exceptions.RepositoryException;
 import com.dentagest.exceptions.ServiceException;
 import com.dentagest.exceptions.ValidationException;
 import com.dentagest.service.api.MedicamentService;
+
 import java.util.List;
 
 /** Reçoit les actions de l'écran Médicaments (catalogue, BF-21) et appelle MedicamentService. */

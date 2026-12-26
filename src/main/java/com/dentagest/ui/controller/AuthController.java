@@ -1,4 +1,4 @@
-package com.dentagest.ui.contrellers;
+package com.dentagest.ui.controller;
 
 import com.dentagest.dto.utilisateur.ProfilDto;
 import com.dentagest.exceptions.RepositoryException;

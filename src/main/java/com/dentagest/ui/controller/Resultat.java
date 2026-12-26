@@ -1,4 +1,4 @@
-package com.dentagest.ui.contrellers;
+package com.dentagest.ui.controller;
 
 import java.util.Map;
 

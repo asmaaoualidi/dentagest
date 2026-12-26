@@ -2,6 +2,7 @@ package com.dentagest.repository.jdbcMySql;
 
 import com.dentagest.domain.Facture;
 import com.dentagest.domain.StatutFacture;
+import com.dentagest.dto.facture.ConsultationFacturableDto;
 import com.dentagest.repository.api.FactureRepo;
 import com.dentagest.util.FinanceRules;
 import com.dentagest.util.Jdbc;
@@ -82,6 +83,27 @@ public class FactureRepoImpl extends BaseRepo implements FactureRepo {
     @Override
     public void updateStatut(Long idFacture, StatutFacture statut) {
         sql(() -> Jdbc.update(cx(), "UPDATE Facture SET statut = ? WHERE id = ?", statut, idFacture));
+    }
+
+    /** Factures d'un patient : Facture -> SituationFinanciere -> dossier. */
+    @Override
+    public List<Facture> findByDossier(Long idDossier) {
+        return sql(() -> Jdbc.query(cx(), "SELECT f.id, f.numero, f.dateFacture, f.montant, f.statut, f.situation_id, "
+                + "f.consultation_id FROM Facture f JOIN SituationFinanciere s ON s.id = f.situation_id "
+                + "WHERE s.dossier_id = ? ORDER BY f.dateFacture DESC, f.id DESC", FactureRepoImpl::map, idDossier));
+    }
+
+    /** Consultations à facturer : on ne lit ni le diagnostic ni la remarque (données médicales). */
+    @Override
+    public List<ConsultationFacturableDto> findConsultationsAFacturer(Long idDossier) {
+        return sql(() -> Jdbc.query(cx(), "SELECT c.id, c.dateConsultation, "
+                + "(SELECT COALESCE(SUM(ca.prixApplique), 0) FROM consultation_acte ca WHERE ca.consultation_id = c.id) "
+                + "FROM consultation c WHERE c.dossier_id = ? "
+                + "AND NOT EXISTS (SELECT 1 FROM Facture f WHERE f.consultation_id = c.id) "
+                + "AND EXISTS (SELECT 1 FROM consultation_acte ca2 WHERE ca2.consultation_id = c.id) "
+                + "ORDER BY c.dateConsultation DESC, c.id DESC",
+                rs -> new ConsultationFacturableDto(rs.getLong(1), rs.getDate(2).toLocalDate(), rs.getBigDecimal(3)),
+                idDossier));
     }
 
     /** Total facturé d'une situation financière (factures annulées exclues). */

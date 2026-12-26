@@ -1,7 +1,7 @@
 package com.dentagest.ui.patient;
 
 import com.dentagest.dto.patient.PatientDto;
-import com.dentagest.ui.contrellers.PatientController;
+import com.dentagest.ui.controller.PatientController;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.table.AbstractTableModel;

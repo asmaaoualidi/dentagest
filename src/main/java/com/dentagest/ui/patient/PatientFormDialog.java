@@ -2,8 +2,8 @@ package com.dentagest.ui.patient;
 
 import com.dentagest.domain.Sexe;
 import com.dentagest.dto.patient.PatientDto;
-import com.dentagest.ui.contrellers.PatientController;
-import com.dentagest.ui.contrellers.Resultat;
+import com.dentagest.ui.controller.PatientController;
+import com.dentagest.ui.controller.Resultat;
 import com.dentagest.ui.theme.BoutonArrondi;
 import com.dentagest.ui.theme.Formulaire;
 import com.dentagest.ui.theme.Messages;

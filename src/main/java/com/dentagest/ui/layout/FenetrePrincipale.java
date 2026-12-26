@@ -4,14 +4,10 @@ import com.dentagest.config.ApplicationContext;
 import com.dentagest.securite.UtilisateurCourant;
 import com.dentagest.ui.controller.CaisseController;
 import com.dentagest.ui.controller.ChargesDepensesController;
-import com.dentagest.ui.controller.FacturePaiementController;
-import com.dentagest.ui.controller.SituationFinanciereController;
 import com.dentagest.ui.view.AgendaPanel;
 import com.dentagest.ui.view.CaissePanel;
 import com.dentagest.ui.view.CalendrierPanel;
 import com.dentagest.ui.view.ChargesDepensesPanel;
-import com.dentagest.ui.view.FacturePaiementPanel;
-import com.dentagest.ui.view.SituationFinancierePanel;
 import java.util.HashMap;
 import java.util.Map;
 import com.dentagest.securite.ControleAcces;
@@ -36,6 +32,7 @@ import java.util.List;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
+import javax.swing.JTabbedPane;
 
 /**
  * Fenêtre principale : menu latéral (filtré par rôle) + en-tête + page affichée.
@@ -57,12 +54,9 @@ public class FenetrePrincipale extends JFrame {
             new EntreeMenu("AGENDA", "Agenda", Droit.AGENDA, false, "Mohamed Abbad"),
             new EntreeMenu("ACTES", "Actes", Droit.CATALOGUE_ACTES, false, "Asmaa Oualidi"),
             new EntreeMenu("MEDICAMENTS", "Médicaments", Droit.CATALOGUE_MEDICAMENTS, false, "Asmaa Oualidi"),
-            new EntreeMenu("FACTURES", "Factures", Droit.FACTURES, true, "Maryam Khalfaoui"),
-            new EntreeMenu("PAIEMENTS", "Paiements", Droit.PAIEMENTS, true, "Maryam Khalfaoui"),
-            new EntreeMenu("SITUATION", "Situation financière", Droit.SITUATION_FINANCIERE, false, "Maryam Khalfaoui"),
-            new EntreeMenu("CHARGES", "Charges", Droit.CHARGES_DEPENSES, true, "Maryam Khalfaoui"),
-            new EntreeMenu("DEPENSES", "Dépenses", Droit.CHARGES_DEPENSES, true, "Maryam Khalfaoui"),
-            new EntreeMenu("CAISSE", "Caisse", Droit.CAISSE, false, "Maryam Khalfaoui"));
+            // Une seule entrée « Finances » (onglets Caisse, Charges, Dépenses).
+            // Factures, paiements et situation financière d'un patient : dans son dossier médical (volet « Factures »).
+            new EntreeMenu("FINANCES", "Finances", Droit.CAISSE, false, "Maryam Khalfaoui"));
 
     private final ApplicationContext contexte;
     private final CardLayout pages = new CardLayout();
@@ -168,24 +162,8 @@ public class FenetrePrincipale extends JFrame {
                 chargeurs.put(entree.page(), vue::afficherCalendrier);
                 return vue;
             }
-            case "FACTURES":
-            case "PAIEMENTS":
-                return pageFacturesPaiements();
-            case "SITUATION": {
-                SituationFinancierePanel vue = new SituationFinancierePanel();
-                new SituationFinanciereController(vue, contexte.situationService(), roleCourant());
-                return vue;
-            }
-            case "CHARGES":
-                return pageCharges(entree.page(), ChargesDepensesPanel.Mode.CHARGES);
-            case "DEPENSES":
-                return pageCharges(entree.page(), ChargesDepensesPanel.Mode.DEPENSES);
-            case "CAISSE": {
-                CaissePanel vue = new CaissePanel();
-                CaisseController controleur = new CaisseController(vue, contexte.caisseService(), roleCourant());
-                chargeurs.put(entree.page(), controleur::charger);
-                return vue;
-            }
+            case "FINANCES":
+                return pageFinances(entree.page());
             default:
                 return new PageEnConstruction(entree);
         }
@@ -196,11 +174,28 @@ public class FenetrePrincipale extends JFrame {
         return UtilisateurCourant.getRole().name();
     }
 
-    /** Factures et Paiements utilisent le même écran (établir, payer, PDF), une instance par page du menu. */
-    private JComponent pageFacturesPaiements() {
-        FacturePaiementPanel vue = new FacturePaiementPanel();
-        new FacturePaiementController(vue, contexte.factureService(), contexte.paiementService(), roleCourant());
-        return vue;
+    /** Page « Finances » : un onglet par écran autorisé pour le rôle courant. */
+    private JComponent pageFinances(String page) {
+        ControleAcces controle = contexte.getControleAcces();
+        JTabbedPane onglets = new JTabbedPane();
+        List<Runnable> rechargements = new ArrayList<>();
+
+        if (controle.peutConsulter(Droit.CAISSE)) {
+            CaissePanel vue = new CaissePanel();
+            CaisseController controleur = new CaisseController(vue, contexte.caisseService(), roleCourant());
+            onglets.addTab("Caisse", vue);
+            rechargements.add(controleur::charger);
+        }
+        // Charges et dépenses : réservées à qui peut les gérer (le médecin) ; le service refuse les autres.
+        if (controle.peutGerer(Droit.CHARGES_DEPENSES)) {
+            onglets.addTab("Charges", pageCharges("FINANCES_CHARGES", ChargesDepensesPanel.Mode.CHARGES));
+            rechargements.add(chargeurs.remove("FINANCES_CHARGES"));
+            onglets.addTab("Dépenses", pageCharges("FINANCES_DEPENSES", ChargesDepensesPanel.Mode.DEPENSES));
+            rechargements.add(chargeurs.remove("FINANCES_DEPENSES"));
+        }
+        // À chaque ouverture de la page, on recharge les écrans qui ont un chargeur.
+        chargeurs.put(page, () -> rechargements.forEach(Runnable::run));
+        return onglets;
     }
 
     /** Écran Charges ou Dépenses (même contrôleur, une page du menu chacun). */
@@ -219,4 +214,3 @@ public class FenetrePrincipale extends JFrame {
         return image;
     }
 }
-

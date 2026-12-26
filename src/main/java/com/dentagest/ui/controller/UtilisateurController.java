@@ -1,4 +1,4 @@
-package com.dentagest.ui.contrellers;
+package com.dentagest.ui.controller;
 
 import com.dentagest.domain.StatutCompte;
 import com.dentagest.dto.cabinet.CabinetDto;
@@ -11,6 +11,7 @@ import com.dentagest.exceptions.ServiceException;
 import com.dentagest.exceptions.ValidationException;
 import com.dentagest.securite.UtilisateurCourant;
 import com.dentagest.service.api.UserService;
+
 import java.util.List;
 
 /**

@@ -18,7 +18,7 @@ import com.dentagest.repository.api.PatientAntecedentRepo;
 import com.dentagest.repository.api.DossierMedicalRepo;
 import com.dentagest.service.api.DossierMedicalService;
 import com.dentagest.service.impl.DossierMedicalServiceImpl;
-import com.dentagest.ui.contrellers.DossierMedicalController;
+import com.dentagest.ui.controller.DossierMedicalController;
 import com.dentagest.repository.api.JetonConnexionRepo;
 import com.dentagest.repository.api.PatientRepo;
 import com.dentagest.repository.api.RoleRepo;
@@ -95,20 +95,19 @@ import com.dentagest.service.impl.SituationFinanciereServiceImpl;
 import com.dentagest.service.impl.UserFormValidatorImpl;
 import com.dentagest.service.impl.UserServiceImpl;
 import com.dentagest.service.transaction.JdbcTransactionManager;
-import com.dentagest.ui.contrellers.ActController;
-import com.dentagest.ui.contrellers.AntecedentController;
-import com.dentagest.ui.contrellers.AuthController;
+import com.dentagest.ui.controller.ActController;
+import com.dentagest.ui.controller.AntecedentController;
+import com.dentagest.ui.controller.AuthController;
 import com.dentagest.pdf.DocumentsPdfService;
-import com.dentagest.ui.contrellers.CertificatController;
-import com.dentagest.ui.contrellers.ConsultationController;
-import com.dentagest.ui.contrellers.MedicamentController;
-import com.dentagest.ui.contrellers.OrdonnanceController;
-import com.dentagest.ui.contrellers.CabinetController;
-import com.dentagest.ui.contrellers.PatientController;
-import com.dentagest.ui.contrellers.UtilisateurController;
+import com.dentagest.ui.controller.CertificatController;
+import com.dentagest.ui.controller.ConsultationController;
+import com.dentagest.ui.controller.MedicamentController;
+import com.dentagest.ui.controller.OrdonnanceController;
+import com.dentagest.ui.controller.CabinetController;
+import com.dentagest.ui.controller.PatientController;
+import com.dentagest.ui.controller.UtilisateurController;
 import java.sql.Connection;
 import java.sql.SQLException;
-import com.dentagest.config.DatabaseConnection;
 
 /**
  * Assemblage des composants (couche Configuration des consignes).
@@ -413,4 +412,4 @@ public final class ApplicationContext {
                         + "correcte.\nDétail : " + e.getMessage();
         }
     }
-}
+}

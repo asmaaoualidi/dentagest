@@ -2,8 +2,8 @@ package com.dentagest.ui.utilisateur;
 
 import com.dentagest.domain.StatutCompte;
 import com.dentagest.dto.utilisateur.UserDto;
-import com.dentagest.ui.contrellers.Resultat;
-import com.dentagest.ui.contrellers.UtilisateurController;
+import com.dentagest.ui.controller.Resultat;
+import com.dentagest.ui.controller.UtilisateurController;
 import com.dentagest.ui.theme.BoutonArrondi;
 import com.dentagest.ui.theme.Messages;
 import com.dentagest.ui.theme.PastilleStatut;

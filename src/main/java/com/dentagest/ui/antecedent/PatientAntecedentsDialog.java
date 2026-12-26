@@ -2,8 +2,8 @@ package com.dentagest.ui.antecedent;
 
 import com.dentagest.dto.antecedent.AntecedentDto;
 import com.dentagest.dto.patient.PatientDto;
-import com.dentagest.ui.contrellers.AntecedentController;
-import com.dentagest.ui.contrellers.Resultat;
+import com.dentagest.ui.controller.AntecedentController;
+import com.dentagest.ui.controller.Resultat;
 import com.dentagest.ui.theme.BoutonArrondi;
 import com.dentagest.ui.theme.Messages;
 import com.dentagest.ui.theme.Theme;

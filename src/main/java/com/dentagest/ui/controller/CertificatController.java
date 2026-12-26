@@ -1,4 +1,4 @@
-package com.dentagest.ui.contrellers;
+package com.dentagest.ui.controller;
 
 import com.dentagest.dto.certificat.CertificatDto;
 import com.dentagest.dto.certificat.CertificatRequest;
@@ -7,6 +7,7 @@ import com.dentagest.exceptions.ServiceException;
 import com.dentagest.exceptions.ValidationException;
 import com.dentagest.pdf.DocumentsPdfService;
 import com.dentagest.service.api.CertificatService;
+
 import java.io.File;
 import java.util.LinkedHashMap;
 import java.util.List;
