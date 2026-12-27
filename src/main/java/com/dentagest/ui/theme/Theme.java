@@ -2,18 +2,26 @@ package com.dentagest.ui.theme;
 
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.AWTEvent;
+import java.awt.Container;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GraphicsEnvironment;
+import java.awt.Toolkit;
+import java.awt.Window;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import javax.swing.BorderFactory;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
+import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
+import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import javax.swing.border.Border;
 import javax.swing.table.DefaultTableCellRenderer;
@@ -69,6 +77,34 @@ public final class Theme {
         UIManager.put("Panel.background", FOND);
         UIManager.put("OptionPane.background", CARTE);
         UIManager.put("Label.foreground", TEXTE);
+        installerDeselection();
+    }
+
+    /** Un clic sur le fond d'une fenêtre (hors tableau, champ ou bouton) désélectionne tout. */
+    private static void installerDeselection() {
+        Toolkit.getDefaultToolkit().addAWTEventListener(evenement -> {
+            if (evenement.getID() != MouseEvent.MOUSE_PRESSED
+                    || !(evenement.getSource() instanceof Window fenetre)) {
+                return;
+            }
+            MouseEvent clic = (MouseEvent) evenement;
+            Component cible = SwingUtilities.getDeepestComponentAt(fenetre, clic.getX(), clic.getY());
+            if (cible instanceof JPanel || cible instanceof JLabel) {
+                toutDeselectionner(fenetre);
+            }
+        }, AWTEvent.MOUSE_EVENT_MASK);
+    }
+
+    private static void toutDeselectionner(Container parent) {
+        for (Component c : parent.getComponents()) {
+            if (c instanceof JTable tableau) {
+                tableau.clearSelection();
+            } else if (c instanceof JList<?> liste) {
+                liste.clearSelection();
+            } else if (c instanceof Container conteneur) {
+                toutDeselectionner(conteneur);
+            }
+        }
     }
 
     public static Font police(int style, int taille) {
@@ -167,6 +203,15 @@ public final class Theme {
         table.setFillsViewportHeight(true);
         table.setBackground(CARTE);
         table.setForeground(TEXTE);
+        // Clic dans la partie vide du tableau : désélectionner.
+        table.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent e) {
+                if (table.rowAtPoint(e.getPoint()) < 0) {
+                    table.clearSelection();
+                }
+            }
+        });
         table.setIntercellSpacing(new Dimension(0, 1));
 
         JTableHeader entete = table.getTableHeader();
