@@ -45,8 +45,11 @@ import javax.swing.SwingWorker;
  *   - secrétaire et médecin ont les mêmes droits sur les patients (créer, modifier, rechercher).
  *
  * Threads : la recherche et l'aperçu du dossier sont lus dans des SwingWorker (arrière-plan).
- * Si l'utilisateur change de patient ou désélectionne (bouton « Désélectionner » ou touche Échap)
+ * Si l'utilisateur change de patient ou désélectionne (clic dans une zone vide ou touche Échap)
  * pendant un chargement, ce chargement est annulé et son résultat est ignoré.
+ *
+ * « Rafraîchir » (ou F5) relit la page affichée : un patient ajouté depuis un autre poste apparaît.
+ * Échap désélectionne le patient et vide la recherche : la liste entière revient.
  */
 public class PatientsView extends JPanel {
 
@@ -67,7 +70,6 @@ public class PatientsView extends JPanel {
     private final BoutonArrondi boutonVoir = new BoutonArrondi("Voir la fiche", BoutonArrondi.Style.SECONDAIRE);
     private final BoutonArrondi boutonModifier = new BoutonArrondi("Modifier", BoutonArrondi.Style.SECONDAIRE);
     private final BoutonArrondi boutonDossier = new BoutonArrondi("Dossier médical", BoutonArrondi.Style.PRINCIPAL);
-    private final BoutonArrondi boutonDeselectionner = new BoutonArrondi("Désélectionner", BoutonArrondi.Style.SECONDAIRE);
     private final BoutonArrondi precedent = new BoutonArrondi("< Précédent", BoutonArrondi.Style.SECONDAIRE);
     private final BoutonArrondi suivant = new BoutonArrondi("Suivant >", BoutonArrondi.Style.SECONDAIRE);
     private final JLabel titreApercu = new JLabel("Aucun patient sélectionné");
@@ -84,6 +86,8 @@ public class PatientsView extends JPanel {
      * ne touche pas à l'écran : on n'affiche jamais le dossier d'un patient qui n'est plus sélectionné.
      */
     private int numeroApercu;
+    /** Patient à resélectionner après « Rafraîchir » (null si aucun). */
+    private Long idAReselectionner;
 
     public PatientsView(ApplicationContext contexte) {
         super(new BorderLayout(0, 18));
@@ -101,7 +105,7 @@ public class PatientsView extends JPanel {
         add(creerEnTete(), BorderLayout.NORTH);
         add(creerTableau(), BorderLayout.CENTER);
         add(creerApercu(), BorderLayout.EAST);
-        installerToucheEchap();
+        installerRaccourcis();
         actualiserBoutons();
         afficherAucuneSelection();
         rechercher(1);
@@ -135,21 +139,25 @@ public class PatientsView extends JPanel {
         recherche.addActionListener(e -> rechercher(1));
         BoutonArrondi chercher = new BoutonArrondi("Rechercher", BoutonArrondi.Style.SECONDAIRE);
         chercher.addActionListener(e -> rechercher(1));
+        BoutonArrondi rafraichir = new BoutonArrondi("Rafraîchir", BoutonArrondi.Style.SECONDAIRE);
+        rafraichir.setToolTipText("Relire la liste depuis la base (touche F5)");
+        rafraichir.addActionListener(e -> rafraichir());
+        JPanel boutonsRecherche = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        boutonsRecherche.setOpaque(false);
+        boutonsRecherche.add(chercher);
+        boutonsRecherche.add(rafraichir);
         JPanel gauche = new JPanel(new BorderLayout(10, 0));
         gauche.setOpaque(false);
         gauche.add(new JLabel("CIN, nom ou prénom :"), BorderLayout.WEST);
         gauche.add(recherche, BorderLayout.CENTER);
-        gauche.add(chercher, BorderLayout.EAST);
+        gauche.add(boutonsRecherche, BorderLayout.EAST);
         barre.add(gauche, BorderLayout.CENTER);
 
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         actions.setOpaque(false);
-        boutonDeselectionner.setToolTipText("Ne plus sélectionner de patient (touche Échap)");
-        boutonDeselectionner.addActionListener(e -> tableau.clearSelection());
         boutonVoir.addActionListener(e -> ouvrirFiche(patientSelectionne(), PatientFormDialog.Mode.CONSULTATION));
         boutonModifier.addActionListener(e -> ouvrirFiche(patientSelectionne(), PatientFormDialog.Mode.MODIFICATION));
         boutonDossier.addActionListener(e -> ouvrirDossier());
-        actions.add(boutonDeselectionner);
         actions.add(boutonVoir);
         if (peutGerer) {
             actions.add(boutonModifier);
@@ -172,10 +180,14 @@ public class PatientsView extends JPanel {
                 selectionChangee();
             }
         });
+        // Le tableau occupe toute la zone visible : un clic sous la dernière ligne tombe dans le tableau.
+        tableau.setFillsViewportHeight(true);
         tableau.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
-                if (e.getClickCount() == 2 && patientSelectionne() != null) {
+                if (tableau.rowAtPoint(e.getPoint()) < 0) {
+                    tableau.clearSelection(); // clic (ou double-clic) dans une zone vide : désélection
+                } else if (e.getClickCount() == 2 && patientSelectionne() != null) {
                     ouvrirDossier();
                 }
             }
@@ -226,18 +238,53 @@ public class PatientsView extends JPanel {
         return conteneur;
     }
 
-    /** Touche Échap : désélectionner le patient (même effet que le bouton). */
-    private void installerToucheEchap() {
+    /**
+     * Échap : désélectionner et vider la recherche (la liste entière revient).
+     * F5 : rafraîchir. Un clic sur le fond de l'écran désélectionne aussi.
+     */
+    private void installerRaccourcis() {
         getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
-                .put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "deselectionner");
-        getActionMap().put("deselectionner", new AbstractAction() {
+                .put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "echap");
+        getActionMap().put("echap", new AbstractAction() {
             private static final long serialVersionUID = 1L;
 
             @Override
             public void actionPerformed(java.awt.event.ActionEvent e) {
-                tableau.clearSelection();
+                echap();
             }
         });
+        getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW)
+                .put(KeyStroke.getKeyStroke(KeyEvent.VK_F5, 0), "rafraichir");
+        getActionMap().put("rafraichir", new AbstractAction() {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                rafraichir();
+            }
+        });
+        addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                tableau.clearSelection(); // clic sur le fond de l'écran, hors des boutons et du tableau
+            }
+        });
+    }
+
+    /** Échap : plus de patient sélectionné ; si une recherche est en cours, elle est vidée. */
+    private void echap() {
+        tableau.clearSelection();
+        if (!recherche.getText().isBlank()) {
+            recherche.setText("");
+            rechercher(1);
+        }
+    }
+
+    /** Relit la page affichée, avec la même recherche ; le patient sélectionné le reste s'il est encore là. */
+    private void rafraichir() {
+        PatientDto choisi = patientSelectionne();
+        idAReselectionner = choisi == null ? null : choisi.idPatient();
+        rechercher(page);
     }
 
     // ------------------------------------------------------------------ recherche (thread)
@@ -294,7 +341,16 @@ public class PatientsView extends JPanel {
         if (p.total() == 1) {
             // Un seul patient trouvé : il est sélectionné et son dossier s'affiche dans l'aperçu.
             tableau.setRowSelectionInterval(0, 0);
+        } else if (idAReselectionner != null) {
+            // Après « Rafraîchir » : on garde le patient sélectionné s'il est toujours sur la page.
+            for (int ligne = 0; ligne < modele.getRowCount(); ligne++) {
+                if (idAReselectionner.equals(modele.patientA(ligne).idPatient())) {
+                    int vue = tableau.convertRowIndexToView(ligne);
+                    tableau.setRowSelectionInterval(vue, vue);
+                }
+            }
         }
+        idAReselectionner = null;
         actualiserBoutons();
     }
 
@@ -382,7 +438,6 @@ public class PatientsView extends JPanel {
         boutonVoir.setEnabled(selection);
         boutonModifier.setEnabled(selection);
         boutonDossier.setEnabled(selection);
-        boutonDeselectionner.setEnabled(selection);
     }
 
     private void ouvrirDossier() {
