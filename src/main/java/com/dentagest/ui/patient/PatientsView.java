@@ -67,7 +67,6 @@ public class PatientsView extends JPanel {
     private final BoutonArrondi boutonVoir = new BoutonArrondi("Voir la fiche", BoutonArrondi.Style.SECONDAIRE);
     private final BoutonArrondi boutonModifier = new BoutonArrondi("Modifier", BoutonArrondi.Style.SECONDAIRE);
     private final BoutonArrondi boutonDossier = new BoutonArrondi("Dossier médical", BoutonArrondi.Style.PRINCIPAL);
-    private final BoutonArrondi boutonDeselectionner = new BoutonArrondi("Désélectionner", BoutonArrondi.Style.SECONDAIRE);
     private final BoutonArrondi precedent = new BoutonArrondi("< Précédent", BoutonArrondi.Style.SECONDAIRE);
     private final BoutonArrondi suivant = new BoutonArrondi("Suivant >", BoutonArrondi.Style.SECONDAIRE);
     private final JLabel titreApercu = new JLabel("Aucun patient sélectionné");
@@ -144,12 +143,9 @@ public class PatientsView extends JPanel {
 
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         actions.setOpaque(false);
-        boutonDeselectionner.setToolTipText("Ne plus sélectionner de patient (touche Échap)");
-        boutonDeselectionner.addActionListener(e -> tableau.clearSelection());
         boutonVoir.addActionListener(e -> ouvrirFiche(patientSelectionne(), PatientFormDialog.Mode.CONSULTATION));
         boutonModifier.addActionListener(e -> ouvrirFiche(patientSelectionne(), PatientFormDialog.Mode.MODIFICATION));
         boutonDossier.addActionListener(e -> ouvrirDossier());
-        actions.add(boutonDeselectionner);
         actions.add(boutonVoir);
         if (peutGerer) {
             actions.add(boutonModifier);
@@ -382,7 +378,6 @@ public class PatientsView extends JPanel {
         boutonVoir.setEnabled(selection);
         boutonModifier.setEnabled(selection);
         boutonDossier.setEnabled(selection);
-        boutonDeselectionner.setEnabled(selection);
     }
 
     private void ouvrirDossier() {
