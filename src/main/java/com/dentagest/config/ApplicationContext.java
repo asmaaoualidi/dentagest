@@ -27,6 +27,8 @@ import com.dentagest.repository.api.UserRepo;
 import com.dentagest.repository.jdbcMySql.ActRepoImpl;
 import com.dentagest.repository.jdbcMySql.AntecedentRepoImpl;
 import com.dentagest.repository.jdbcMySql.CabinetRepoImpl;
+import com.dentagest.repository.jdbcMySql.TableauDeBordRepoImpl;
+import com.dentagest.repository.jdbcMySql.RendezVousLectureRepoImpl;
 import com.dentagest.repository.jdbcMySql.CaisseRepoImpl;
 import com.dentagest.repository.jdbcMySql.ChargeRepoImpl;
 import com.dentagest.repository.jdbcMySql.ConsultationLectureRepoImpl;
@@ -74,6 +76,8 @@ import com.dentagest.service.impl.AntecedentFormValidatorImpl;
 import com.dentagest.service.impl.AntecedentServiceImpl;
 import com.dentagest.service.impl.CabinetFormValidatorImpl;
 import com.dentagest.service.impl.CabinetServiceImpl;
+import com.dentagest.service.impl.TableauDeBordServiceImpl;
+import com.dentagest.service.impl.RendezVousLectureServiceImpl;
 import com.dentagest.service.impl.CaisseServiceImpl;
 import com.dentagest.service.impl.ChargeServiceImpl;
 import com.dentagest.service.impl.ConsultationFormValidatorImpl;
@@ -104,6 +108,8 @@ import com.dentagest.ui.controller.ConsultationController;
 import com.dentagest.ui.controller.MedicamentController;
 import com.dentagest.ui.controller.OrdonnanceController;
 import com.dentagest.ui.controller.CabinetController;
+import com.dentagest.ui.controller.TableauDeBordController;
+import com.dentagest.ui.controller.RendezVousLectureController;
 import com.dentagest.ui.controller.PatientController;
 import com.dentagest.ui.controller.UtilisateurController;
 import java.sql.Connection;
@@ -140,6 +146,8 @@ public final class ApplicationContext {
     private final AntecedentController antecedentController;
     private final DossierMedicalService dossierMedicalService;
     private final DossierMedicalController dossierMedicalController;
+    private final TableauDeBordController tableauDeBordController;
+    private final RendezVousLectureController rendezVousLectureController;
 
     // Module 3 : soins (Asmaa)
     private final ActService actService;
@@ -203,6 +211,11 @@ public final class ApplicationContext {
         antecedentController = new AntecedentController(antecedentService);
         dossierMedicalService = new DossierMedicalServiceImpl(dossierMedicalRepo, userRepo, controleAcces);
         dossierMedicalController = new DossierMedicalController(dossierMedicalService);
+        tableauDeBordController = new TableauDeBordController(
+                new TableauDeBordServiceImpl(new TableauDeBordRepoImpl(connection), controleAcces));
+        // Volet « Rendez-vous » du dossier (BF-10) : lecture seule de la table de Mohamed.
+        rendezVousLectureController = new RendezVousLectureController(new RendezVousLectureServiceImpl(
+                new RendezVousLectureRepoImpl(connection), dossierMedicalRepo, controleAcces));
 
         // ---- Module 3 : soins (Asmaa) ----
         ActRepo actRepo = new ActRepoImpl(connection);
@@ -303,6 +316,14 @@ public final class ApplicationContext {
 
     public CabinetController getCabinetController() {
         return cabinetController;
+    }
+
+    public TableauDeBordController getTableauDeBordController() {
+        return tableauDeBordController;
+    }
+
+    public RendezVousLectureController getRendezVousLectureController() {
+        return rendezVousLectureController;
     }
 
     public PatientController getPatientController() {

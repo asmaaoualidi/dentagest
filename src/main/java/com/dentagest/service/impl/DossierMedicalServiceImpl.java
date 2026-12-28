@@ -12,6 +12,7 @@ import com.dentagest.repository.api.DossierMedicalRepo;
 import com.dentagest.repository.api.UserRepo;
 import com.dentagest.securite.ControleAcces;
 import com.dentagest.securite.Droit;
+import com.dentagest.securite.UtilisateurCourant;
 import com.dentagest.service.api.DossierMedicalService;
 import java.util.ArrayList;
 import java.util.List;
@@ -47,7 +48,8 @@ public class DossierMedicalServiceImpl implements DossierMedicalService {
         controleAcces.verifierConsultation(Droit.DOSSIER_MEDICAL);
         List<MedecinChoixDto> medecins = new ArrayList<>();
         for (User user : userRepo.findByRole(TypeRole.MEDECIN)) {
-            if (user.estActif()) {
+            // Seuls les médecins actifs du même cabinet peuvent être médecin traitant.
+            if (user.estActif() && memeCabinet(user)) {
                 String specialite = user instanceof Medecin m ? m.getSpecialite() : null;
                 medecins.add(new MedecinChoixDto(user.getIdUser(), user.getNomComplet(), specialite));
             }
@@ -62,8 +64,9 @@ public class DossierMedicalServiceImpl implements DossierMedicalService {
         if (idMedecin != null) {
             // CA-09 : le médecin traitant est choisi parmi les comptes ayant le rôle médecin (et actifs).
             User medecin = userRepo.findById(idMedecin);
-            if (medecin == null || medecin.getTypeRole() != TypeRole.MEDECIN || !medecin.estActif()) {
-                throw new ValidationException(Map.of("medecin", "Choisissez un médecin actif."));
+            if (medecin == null || medecin.getTypeRole() != TypeRole.MEDECIN || !medecin.estActif()
+                    || !memeCabinet(medecin)) {
+                throw new ValidationException(Map.of("medecin", "Choisissez un médecin actif de votre cabinet."));
             }
         }
         dossierRepo.updateMedecinTraitant(dossier.getIdDossier(), idMedecin);
@@ -87,8 +90,9 @@ public class DossierMedicalServiceImpl implements DossierMedicalService {
 
     private DossierMedical dossierDuPatient(Long idPatient) {
         DossierMedical dossier = dossierRepo.findByPatient(idPatient);
-        if (dossier == null) {
-            throw new ServiceException("Ce patient n'a pas de dossier médical.");
+        // Le dossier d'un patient d'un autre cabinet n'est pas accessible.
+        if (dossier == null || !dossier.getIdCabinet().equals(UtilisateurCourant.getIdCabinet())) {
+            throw new ServiceException("Ce patient n'a pas de dossier médical dans votre cabinet.");
         }
         return dossier;
     }
@@ -103,5 +107,10 @@ public class DossierMedicalServiceImpl implements DossierMedicalService {
         String observations = controleAcces.peutGerer(Droit.DOSSIER_MEDICAL) ? dossier.getObservations() : null;
         return new DossierMedicalDto(dossier.getIdDossier(), dossier.getIdPatient(), dossier.getDateCreation(),
                 dossier.getIdMedecinTraitant(), nomMedecin, observations);
+    }
+
+    /** Vrai si le compte appartient au cabinet de l'utilisateur connecté. */
+    private static boolean memeCabinet(User user) {
+        return user.getIdCabinet() != null && user.getIdCabinet().equals(UtilisateurCourant.getIdCabinet());
     }
 }

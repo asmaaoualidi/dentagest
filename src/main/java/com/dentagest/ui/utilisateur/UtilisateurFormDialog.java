@@ -163,16 +163,22 @@ public class UtilisateurFormDialog extends JDialog {
     private void afficherChampsMedecin() {
         RoleDto choisi = (RoleDto) role.getSelectedItem();
         boolean medecin = choisi != null && choisi.type() == TypeRole.MEDECIN;
+        // L'administrateur gère tous les cabinets : pas de champ Cabinet pour lui.
+        formulaire.afficherChamp("cabinet", !estAdministrateur(choisi));
         formulaire.afficherChamp("specialite", medecin);
         formulaire.afficherChamp("numeroOrdre", medecin);
         pack();
+    }
+
+    private static boolean estAdministrateur(RoleDto choisi) {
+        return choisi != null && choisi.type() == TypeRole.ADMINISTRATEUR;
     }
 
     private void enregistrer() {
         RoleDto choisi = (RoleDto) role.getSelectedItem();
         Long idRole = choisi == null ? null : choisi.idRole();
         CabinetDto cabinetChoisi = (CabinetDto) cabinet.getSelectedItem();
-        Long idCabinet = cabinetChoisi == null ? null : cabinetChoisi.idCabinet();
+        Long idCabinet = cabinetChoisi == null || estAdministrateur(choisi) ? null : cabinetChoisi.idCabinet();
         String mdp = new String(motDePasse.getPassword());
 
         Resultat<UserDto> resultat;

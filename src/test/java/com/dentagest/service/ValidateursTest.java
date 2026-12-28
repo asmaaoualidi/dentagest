@@ -50,6 +50,18 @@ public class ValidateursTest {
     }
 
     @Test
+    public void administrateurSansCabinetAccepte() {
+        UserCreateRequest r = new UserCreateRequest("Alaoui", "Karim", "k.admin", "Secret123", "", 1L, null, null, null);
+        assertTrue(new UserFormValidatorImpl().valider(r, TypeRole.ADMINISTRATEUR).isEmpty());
+    }
+
+    @Test
+    public void secretaireSansCabinetRefusee() {
+        UserCreateRequest r = new UserCreateRequest("Rami", "Sofia", "s.rami", "Secret123", "", 3L, null, null, null);
+        assertTrue(new UserFormValidatorImpl().valider(r, TypeRole.SECRETAIRE).containsKey("cabinet"));
+    }
+
+    @Test
     public void patientChampsObligatoires() {
         PatientCreateRequest vide = new PatientCreateRequest("", "", "", null, null, "", "");
         Map<String, String> erreurs = new PatientFormValidatorImpl().valider(vide);

@@ -113,7 +113,7 @@ public class UserServiceImpl implements UserService {
         compte.setTelephone(telephoneNettoye(r.telephone()));
         compte.setStatut(StatutCompte.ACTIF);
         compte.setRole(role);
-        compte.setIdCabinet(r.idCabinet());
+        compte.setIdCabinet(cabinetSelonRole(role, r.idCabinet()));
 
         // Transaction : la ligne user et la ligne medecin sont créées ensemble ou pas du tout.
         User cree = transactions.executer(() -> {
@@ -146,7 +146,7 @@ public class UserServiceImpl implements UserService {
         existant.setLogin(r.login().trim());
         existant.setTelephone(telephoneNettoye(r.telephone()));
         existant.setRole(role);
-        existant.setIdCabinet(r.idCabinet());
+        existant.setIdCabinet(cabinetSelonRole(role, r.idCabinet()));
 
         boolean etaitMedecin = medecinRepo.existsById(existant.getIdUser());
         boolean devientMedecin = role.getNom() == TypeRole.MEDECIN;
@@ -281,6 +281,11 @@ public class UserServiceImpl implements UserService {
             throw new ServiceException("Compte introuvable : " + idUser);
         }
         return user;
+    }
+
+    /** L'administrateur gère tous les cabinets : il n'est rattaché à aucun (cabinet_id vide). */
+    private static Long cabinetSelonRole(Role role, Long idCabinet) {
+        return role.getNom() == TypeRole.ADMINISTRATEUR ? null : idCabinet;
     }
 
     /** Le cabinet choisi doit exister (plusieurs cabinets possibles). */

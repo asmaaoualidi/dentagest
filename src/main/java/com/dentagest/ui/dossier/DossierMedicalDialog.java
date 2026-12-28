@@ -5,6 +5,7 @@ import com.dentagest.dto.antecedent.AntecedentDto;
 import com.dentagest.dto.dossier.DossierMedicalDto;
 import com.dentagest.dto.dossier.MedecinChoixDto;
 import com.dentagest.dto.patient.PatientDto;
+import com.dentagest.dto.rendezvous.RendezVousDossierDto;
 import com.dentagest.securite.ControleAcces;
 import com.dentagest.securite.Droit;
 import com.dentagest.securite.UtilisateurCourant;
@@ -14,6 +15,7 @@ import com.dentagest.ui.controller.AntecedentController;
 import com.dentagest.ui.controller.DossierMedicalController;
 import com.dentagest.ui.controller.Resultat;
 import com.dentagest.ui.controller.FacturesDossierController;
+import com.dentagest.ui.controller.RendezVousLectureController;
 import com.dentagest.ui.theme.BoutonArrondi;
 import com.dentagest.ui.theme.Messages;
 import com.dentagest.ui.theme.Theme;
@@ -41,6 +43,7 @@ import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
+import javax.swing.JTable;
 import javax.swing.JTabbedPane;
 import javax.swing.JTextArea;
 import javax.swing.SwingWorker;
@@ -48,11 +51,11 @@ import javax.swing.SwingWorker;
 /**
  * Fenêtre du dossier médical d'un patient (BF-09), ouverte depuis l'écran « Patients ».
  * Comme MedicalRecordPanel du code du professeur : en-tête du dossier, fiche du patient,
- * puis des onglets (« volets ») : Antécédents, Observations, Consultations, Factures.
+ * puis des onglets (« volets ») : Antécédents, Observations, Rendez-vous, Consultations, Factures.
  *
  * Droits (BNF-02) :
  *   - secrétaire : partie administrative seulement (numéro, date, fiche, médecin traitant)
- *                  + volet Factures (Droit.FACTURES) ;
+ *                  + volets Rendez-vous (Droit.RENDEZ_VOUS) et Factures (Droit.FACTURES) ;
  *   - médecin    : tout le dossier (+ volet Factures si le droit FACTURES lui est donné).
  *
  * Le chargement se fait dans un SwingWorker (un thread en arrière-plan) pour que la fenêtre
@@ -72,6 +75,10 @@ public class DossierMedicalDialog extends JDialog {
     private final boolean gereDossier;
     private final boolean voitConsultations;
     private final boolean voitFactures;
+    private final boolean voitRendezVous;
+    private final RendezVousLectureController rendezVousController;
+    private final RendezVousDossierTableModel modeleRendezVous = new RendezVousDossierTableModel();
+    private final JLabel messageRendezVous = Theme.sousTitre("Chargement…");
 
     private final JLabel numero = Theme.titre("Dossier médical");
     private final JLabel dateCreation = Theme.sousTitre("Chargement…");
@@ -96,6 +103,8 @@ public class DossierMedicalDialog extends JDialog {
         this.gereDossier = acces.peutGerer(Droit.DOSSIER_MEDICAL);
         this.voitConsultations = acces.peutConsulter(Droit.CONSULTATIONS);
         this.voitFactures = acces.peutConsulter(Droit.FACTURES);
+        this.voitRendezVous = acces.peutConsulter(Droit.RENDEZ_VOUS);
+        this.rendezVousController = contexte.getRendezVousLectureController();
 
         JPanel contenu = new JPanel(new BorderLayout(0, 14));
         contenu.setBackground(Theme.FOND);
@@ -174,7 +183,7 @@ public class DossierMedicalDialog extends JDialog {
     }
 
     private JComponent creerCentre() {
-        if (!voitAntecedents && !gereDossier && !voitConsultations && !voitFactures) {
+        if (!voitAntecedents && !gereDossier && !voitConsultations && !voitFactures && !voitRendezVous) {
             // Secrétaire : pas de données médicales (BNF-02).
             JPanel carte = Theme.carte();
             carte.setLayout(new BorderLayout());
@@ -189,6 +198,9 @@ public class DossierMedicalDialog extends JDialog {
         }
         if (gereDossier) {
             volets.addTab("Observations", creerVoletObservations());
+        }
+        if (voitRendezVous) {
+            volets.addTab("Rendez-vous", creerVoletRendezVous());
         }
         if (voitConsultations) {
             // Le volet est rempli après le chargement (il faut connaître le numéro du dossier).
@@ -223,6 +235,17 @@ public class DossierMedicalDialog extends JDialog {
         return panneau;
     }
 
+    /** BF-10 : rendez-vous du patient, en lecture seule (on les planifie dans l'écran Agenda). */
+    private JPanel creerVoletRendezVous() {
+        JTable tableau = new JTable(modeleRendezVous);
+        Theme.styliserTableau(tableau);
+        JPanel panneau = new JPanel(new BorderLayout(0, 10));
+        panneau.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        panneau.add(messageRendezVous, BorderLayout.NORTH);
+        panneau.add(Theme.defilement(tableau), BorderLayout.CENTER);
+        return panneau;
+    }
+
     private JPanel creerVoletObservations() {
         observations.setLineWrap(true);
         observations.setWrapStyleWord(true);
@@ -245,7 +268,8 @@ public class DossierMedicalDialog extends JDialog {
 
     /** Ce que le thread d'arrière-plan rapporte à l'écran. */
     private record Donnees(Resultat<DossierMedicalDto> dossier, Resultat<List<MedecinChoixDto>> medecins,
-                           Resultat<List<AntecedentDto>> antecedents) {
+                           Resultat<List<AntecedentDto>> antecedents,
+                           Resultat<List<RendezVousDossierDto>> rendezVous) {
     }
 
     /**
@@ -260,7 +284,9 @@ public class DossierMedicalDialog extends JDialog {
                 Resultat<List<MedecinChoixDto>> m = peutChoisirMedecin ? controller.listerMedecins() : null;
                 Resultat<List<AntecedentDto>> a = voitAntecedents
                         ? antecedentController.listerDuPatient(patient.idPatient()) : null;
-                return new Donnees(d, m, a);
+                Resultat<List<RendezVousDossierDto>> r = voitRendezVous
+                        ? rendezVousController.listerDuPatient(patient.idPatient()) : null;
+                return new Donnees(d, m, a, r);
             }
 
             @Override
@@ -295,6 +321,9 @@ public class DossierMedicalDialog extends JDialog {
         if (donnees.antecedents() != null) {
             remplirAntecedents(donnees.antecedents());
         }
+        if (donnees.rendezVous() != null) {
+            remplirRendezVous(donnees.rendezVous());
+        }
         if (voitConsultations) {
             // Écran d'Asmaa, affiché pour ce dossier seulement (la liste des patients y est masquée).
             ConsultationsView vue = new ConsultationsView(contexte);
@@ -308,6 +337,18 @@ public class DossierMedicalDialog extends JDialog {
                     UtilisateurCourant.getRole().name(), dossier.idDossier());
             volets.setComponentAt(volets.indexOfTab("Factures"), vueFactures);
         }
+    }
+
+    private void remplirRendezVous(Resultat<List<RendezVousDossierDto>> resultat) {
+        if (!resultat.succes()) {
+            messageRendezVous.setText(resultat.message());
+            return;
+        }
+        modeleRendezVous.remplir(resultat.valeur());
+        int nombre = resultat.valeur().size();
+        messageRendezVous.setText(nombre == 0
+                ? "Aucun rendez-vous pour ce patient. On les planifie dans l'écran Agenda et rendez-vous."
+                : nombre + " rendez-vous, du plus récent au plus ancien. On les planifie dans l'écran Agenda.");
     }
 
     private void afficherDossier(DossierMedicalDto d) {
