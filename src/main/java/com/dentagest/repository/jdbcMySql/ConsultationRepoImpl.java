@@ -180,6 +180,18 @@ public class ConsultationRepoImpl implements ConsultationRepo {
             throw new RepositoryException("Erreur pendant la lecture du total de la consultation " + idConsultation, e);
         }
     }
+    @Override
+    public String nomMedecin(Long idConsultation) {
+        String sql = "SELECT u.prenom, u.nom FROM consultation c JOIN `user` u ON u.id = c.medecin_id WHERE c.id = ?";
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setLong(1, idConsultation);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getString("prenom") + " " + rs.getString("nom") : null;
+            }
+        } catch (SQLException e) {
+            throw new RepositoryException("Erreur pendant la lecture du médecin de la consultation " + idConsultation, e);
+        }
+    }
 
     private List<Consultation> avecActes(List<Consultation> consultations) {
         for (Consultation c : consultations) {

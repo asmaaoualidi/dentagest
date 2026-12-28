@@ -1,7 +1,8 @@
-
 package com.dentagest.ui.view;
 
 import com.dentagest.config.ApplicationContext;
+import com.dentagest.ui.theme.BoutonArrondi;
+import com.dentagest.ui.theme.Theme;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -74,20 +75,16 @@ public class CalendrierPanel extends JPanel {
 
     private void construireInterface() {
         setLayout(new BorderLayout(8, 8));
-        setBackground(new Color(245, 247, 250));
+        setBackground(Theme.FOND);
         setBorder(new EmptyBorder(8, 8, 8, 8));
 
-        JLabel titre = new JLabel("Calendrier des rendez-vous");
-        titre.setFont(new Font("Arial", Font.BOLD, 19));
-        titre.setForeground(new Color(30, 65, 110));
+        titreSemaine.setFont(Theme.police(Font.BOLD, 15));
+        titreSemaine.setForeground(Theme.TEXTE);
 
-        titreSemaine.setFont(new Font("Arial", Font.BOLD, 14));
-        titreSemaine.setForeground(new Color(60, 70, 85));
-
-        JButton precedent = new JButton("← Précédente");
-        JButton suivant = new JButton("Suivante →");
-        JButton aujourdHui = new JButton("Aujourd'hui");
-        JButton actualiser = new JButton("Actualiser");
+        BoutonArrondi precedent = new BoutonArrondi("← Précédente", BoutonArrondi.Style.SECONDAIRE);
+        BoutonArrondi suivant = new BoutonArrondi("Suivante →", BoutonArrondi.Style.SECONDAIRE);
+        BoutonArrondi aujourdHui = new BoutonArrondi("Aujourd'hui", BoutonArrondi.Style.SECONDAIRE);
+        BoutonArrondi actualiser = new BoutonArrondi("Actualiser", BoutonArrondi.Style.SECONDAIRE);
 
         precedent.addActionListener(e -> {
             debutSemaine = debutSemaine.minusWeeks(1);
@@ -119,16 +116,15 @@ public class CalendrierPanel extends JPanel {
 
         JPanel haut = new JPanel(new BorderLayout(5, 5));
         haut.setOpaque(false);
-        haut.add(titre, BorderLayout.NORTH);
         haut.add(titreSemaine, BorderLayout.CENTER);
         haut.add(navigation, BorderLayout.SOUTH);
 
         grille.setLayout(new GridLayout(11, 8, 2, 2));
-        grille.setBackground(new Color(220, 225, 232));
+        grille.setBackground(Theme.BORDURE);
 
         JScrollPane scroll = new JScrollPane(grille);
         scroll.setBorder(BorderFactory.createLineBorder(
-                new Color(210, 215, 225)
+                Theme.BORDURE
         ));
 
         scroll.setHorizontalScrollBarPolicy(
@@ -195,7 +191,7 @@ public class CalendrierPanel extends JPanel {
 
                 cellule.setBackground(Color.WHITE);
                 cellule.setBorder(new LineBorder(
-                        new Color(205, 215, 225),
+                        Theme.BORDURE,
                         1
                 ));
 
@@ -252,7 +248,7 @@ public class CalendrierPanel extends JPanel {
                         @Override
                         public void mouseEntered(MouseEvent e) {
                             cellule.setBackground(
-                                    new Color(225, 240, 255)
+                                    Theme.LIGNE_SURVOL
                             );
                         }
 
@@ -339,7 +335,7 @@ public class CalendrierPanel extends JPanel {
         JPanel cellule = new JPanel(new BorderLayout());
 
         cellule.setBackground(
-                entete ? new Color(30, 65, 110) : Color.WHITE
+                entete ? Theme.BLEU_CLAIR : Color.WHITE
         );
 
         cellule.setBorder(new LineBorder(Color.WHITE, 1));
@@ -348,8 +344,8 @@ public class CalendrierPanel extends JPanel {
         );
 
         JLabel label = new JLabel(texte, SwingConstants.CENTER);
-        label.setFont(new Font("Arial", Font.BOLD, 12));
-        label.setForeground(entete ? Color.WHITE : Color.BLACK);
+        label.setFont(Theme.police(Font.BOLD, 12));
+        label.setForeground(entete ? Theme.BLEU : Theme.TEXTE);
 
         cellule.add(label, BorderLayout.CENTER);
 
@@ -362,11 +358,15 @@ public class CalendrierPanel extends JPanel {
 
         JLabel label = new JLabel(texte);
 
-        label.setFont(new Font("Arial", Font.BOLD, 10));
+        label.setFont(Theme.police(Font.BOLD, 11));
+        // Une couleur par statut : bleu = planifié, vert = terminé.
+        Color accent = "TERMINE".equals(rdv.statut) ? Theme.VERT : Theme.BLEU;
+        Color fond = "TERMINE".equals(rdv.statut) ? new Color(0xDDF2E5) : Theme.BLEU_CLAIR;
         label.setOpaque(true);
-        label.setBackground(new Color(215, 235, 250));
-        label.setForeground(new Color(20, 65, 110));
-        label.setBorder(new EmptyBorder(4, 5, 4, 5));
+        label.setBackground(fond);
+        label.setForeground(Theme.TEXTE);
+        label.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 4, 0, 0, accent), new EmptyBorder(4, 5, 4, 5)));
         label.setAlignmentX(Component.LEFT_ALIGNMENT);
         label.setMaximumSize(
                 new Dimension(Integer.MAX_VALUE, 30)
@@ -390,12 +390,12 @@ public class CalendrierPanel extends JPanel {
 
             @Override
             public void mouseEntered(MouseEvent e) {
-                label.setBackground(new Color(190, 220, 245));
+                label.setBackground(fond.darker());
             }
 
             @Override
             public void mouseExited(MouseEvent e) {
-                label.setBackground(new Color(215, 235, 250));
+                label.setBackground(fond);
             }
         });
 

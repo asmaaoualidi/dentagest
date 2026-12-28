@@ -2,7 +2,9 @@ package com.dentagest.ui.view;
 
 import com.dentagest.dto.AccueilDto;
 import com.dentagest.dto.RendezVousJourDto;
-import com.dentagest.ui.Theme;
+import com.dentagest.ui.theme.BoutonArrondi;
+import com.dentagest.ui.theme.PastilleStatut;
+import com.dentagest.ui.theme.Theme;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.FlowLayout;
@@ -12,14 +14,13 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import javax.swing.BorderFactory;
-import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
+import javax.swing.JTable;
 import javax.swing.SwingConstants;
 import javax.swing.table.DefaultTableModel;
 
-/** Page « Home » de la secrétaire : chiffres du jour, rendez-vous du jour et accès rapides. Vue seulement. */
+/** Page « Accueil » de la secrétaire : chiffres du jour, rendez-vous du jour et accès rapides. Vue seulement. */
 public class AccueilPanel extends JPanel {
 
     private static final DateTimeFormatter DATE_LONGUE =
@@ -40,10 +41,10 @@ public class AccueilPanel extends JPanel {
     private final JLabel lblInfo = new JLabel(" ");
     private final JLabel lblMessage = new JLabel(" ");
     private final JLabel lblDate = new JLabel(" ");
-    private final JButton btnPatients = Theme.bouton("Patients", true);
-    private final JButton btnRendezVous = Theme.bouton("Rendez-vous", true);
-    private final JButton btnFinances = Theme.bouton("Finances", true);
-    private final JButton btnActualiser = Theme.bouton("Actualiser", false);
+    private final BoutonArrondi btnPatients = new BoutonArrondi("Patients", BoutonArrondi.Style.PRINCIPAL);
+    private final BoutonArrondi btnRendezVous = new BoutonArrondi("Rendez-vous", BoutonArrondi.Style.SECONDAIRE);
+    private final BoutonArrondi btnFinances = new BoutonArrondi("Finances", BoutonArrondi.Style.SECONDAIRE);
+    private final BoutonArrondi btnActualiser = new BoutonArrondi("Actualiser", BoutonArrondi.Style.SECONDAIRE);
     private final DefaultTableModel modele = new DefaultTableModel(
             new Object[]{"Heure", "Patient", "Médecin", "Motif", "Statut"}, 0) {
         @Override
@@ -54,21 +55,22 @@ public class AccueilPanel extends JPanel {
 
     public AccueilPanel() {
         setLayout(new BorderLayout(10, 12));
-        setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
+        setBorder(BorderFactory.createEmptyBorder(26, 30, 26, 30));
+        setBackground(Theme.FOND);
 
         lblDate.setForeground(Theme.GRIS);
         JPanel entete = new JPanel(new BorderLayout(0, 2));
         entete.setOpaque(false);
-        entete.add(Theme.titre("Home"), BorderLayout.NORTH);
+        entete.add(Theme.titre("Accueil"), BorderLayout.NORTH);
         entete.add(lblDate, BorderLayout.CENTER);
 
         JPanel cartes = new JPanel(new GridLayout(1, 5, 12, 0));
         cartes.setOpaque(false);
-        cartes.add(Theme.carte("Rendez-vous du jour", lblRendezVous));
-        cartes.add(Theme.carte("Patients", lblPatients));
-        cartes.add(Theme.carte("Solde de la caisse", lblSolde));
-        cartes.add(Theme.carte("Encaissé aujourd'hui", lblEncaisse));
-        cartes.add(Theme.carte("Reste à encaisser", lblReste));
+        cartes.add(carte("Rendez-vous du jour", lblRendezVous));
+        cartes.add(carte("Patients", lblPatients));
+        cartes.add(carte("Solde de la caisse", lblSolde));
+        cartes.add(carte("Encaissé aujourd'hui", lblEncaisse));
+        cartes.add(carte("Reste à encaisser", lblReste));
 
         JPanel graphiques = new JPanel(new GridLayout(1, 3, 12, 0));
         graphiques.setOpaque(false);
@@ -87,13 +89,35 @@ public class AccueilPanel extends JPanel {
         haut.add(blocs, BorderLayout.CENTER);
         add(haut, BorderLayout.NORTH);
 
-        lblTitreRendezVous.setFont(lblTitreRendezVous.getFont().deriveFont(Font.BOLD, 15f));
-        JScrollPane liste = new JScrollPane(Theme.tableau(modele));
-        liste.setBorder(BorderFactory.createLineBorder(new Color(0xD0D7DE)));
-        JPanel centre = new JPanel(new BorderLayout(0, 6));
-        centre.setOpaque(false);
+        lblTitreRendezVous.setFont(Theme.police(Font.BOLD, 15));
+        JTable tableau = new JTable(modele);
+        Theme.styliserTableau(tableau);
+        // Colonne « Statut » : pastille de couleur avec le texte en français.
+        tableau.getColumnModel().getColumn(4).setCellRenderer(new PastilleStatut(new PastilleStatut.Choix() {
+            @Override
+            public Color couleur(Object valeur) {
+                return switch (String.valueOf(valeur)) {
+                    case "PLANIFIE" -> Theme.BLEU;
+                    case "TERMINE" -> Theme.VERT;
+                    case "ANNULE" -> Theme.ROUGE;
+                    default -> Theme.GRIS;
+                };
+            }
+
+            @Override
+            public String texte(Object valeur) {
+                return switch (String.valueOf(valeur)) {
+                    case "PLANIFIE" -> "Planifié";
+                    case "TERMINE" -> "Terminé";
+                    case "ANNULE" -> "Annulé";
+                    default -> String.valueOf(valeur);
+                };
+            }
+        }));
+        JPanel centre = Theme.carte();
+        centre.setLayout(new BorderLayout(0, 8));
         centre.add(lblTitreRendezVous, BorderLayout.NORTH);
-        centre.add(liste, BorderLayout.CENTER);
+        centre.add(Theme.defilement(tableau), BorderLayout.CENTER);
         centre.add(lblInfo, BorderLayout.SOUTH);
         add(centre, BorderLayout.CENTER);
 
@@ -174,9 +198,21 @@ public class AccueilPanel extends JPanel {
         lblMessage.setForeground(neutre ? Theme.GRIS : Theme.ROUGE);
     }
 
+    /** Carte blanche : petit titre gris et grande valeur. */
+    private static JPanel carte(String titre, JLabel valeur) {
+        JPanel carte = Theme.carte();
+        carte.setLayout(new BorderLayout(0, 6));
+        JLabel libelle = Theme.sousTitre(titre);
+        libelle.setHorizontalAlignment(SwingConstants.CENTER);
+        carte.add(libelle, BorderLayout.NORTH);
+        carte.add(valeur, BorderLayout.CENTER);
+        return carte;
+    }
+
     private static JLabel valeur() {
         JLabel l = new JLabel("—", SwingConstants.CENTER);
-        l.setFont(l.getFont().deriveFont(Font.BOLD, 20f));
+        l.setFont(Theme.police(Font.BOLD, 22));
+        l.setForeground(Theme.BLEU);
         return l;
     }
 }

@@ -49,7 +49,7 @@ public class FenetrePrincipale extends JFrame {
     /** Toutes les pages de l'application, avec le droit nécessaire et le responsable. */
     private static final List<EntreeMenu> TOUTES_LES_PAGES = List.of(
             // Page Home de la secrétaire : première entrée, ouverte à la connexion.
-            new EntreeMenu("HOME", "Home", Droit.ACCUEIL, false, "Maryam Khalfaoui"),
+            new EntreeMenu("HOME", "Accueil", Droit.ACCUEIL, false, "Maryam Khalfaoui"),
             new EntreeMenu("UTILISATEURS", "Utilisateurs", Droit.COMPTES, true, "Sara Moudnib"),
             new EntreeMenu("CABINET", "Cabinets", Droit.CABINET, true, "Sara Moudnib"),
             // Patients et dossiers médicaux : une seule entrée ; les consultations sont un volet du dossier.
