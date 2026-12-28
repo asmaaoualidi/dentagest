@@ -58,9 +58,9 @@ public class PatientFormDialog extends JDialog {
         titres.setLayout(new BoxLayout(titres, BoxLayout.Y_AXIS));
         titres.setOpaque(false);
         titres.add(Theme.titre(mode == Mode.CREATION ? "Nouveau patient" : patient.nomComplet()));
-        titres.add(Theme.sousTitre(mode == Mode.CONSULTATION
-                ? "Fiche en lecture seule"
-                : "Les champs marqués * sont obligatoires. Date : jj/mm/aaaa ou bouton « Calendrier »."));
+        if (mode == Mode.CONSULTATION) {
+            titres.add(Theme.sousTitre("Fiche en lecture seule"));
+        }
         contenu.add(titres, BorderLayout.NORTH);
 
         Theme.styliserListe(sexe);
