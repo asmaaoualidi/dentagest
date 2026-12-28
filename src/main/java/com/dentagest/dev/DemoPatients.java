@@ -10,6 +10,7 @@ import com.dentagest.dto.patient.PatientDto;
 import com.dentagest.dto.patient.PatientPageDto;
 import com.dentagest.exceptions.AccesRefuseException;
 import com.dentagest.exceptions.RepositoryException;
+import com.dentagest.exceptions.ServiceException;
 import com.dentagest.exceptions.ValidationException;
 import com.dentagest.repository.api.DossierMedicalRepo;
 import com.dentagest.repository.jdbcMySql.PatientRepoImpl;
@@ -24,6 +25,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Test manuel du module 1 AVEC la base (clic droit > Run 'DemoPatients.main()').
@@ -42,6 +44,9 @@ public class DemoPatients {
     private static final long LIMITE_MS = 2000;
     /** Préfixe des CIN fictifs, pour les retrouver et les supprimer à la fin. */
     private static final String PREFIXE_CIN = "ZZ";
+    /** Cabinets des données de démonstration (schema.sql). */
+    private static final Long CABINET_RABAT = 1L;
+    private static final Long CABINET_SALE = 2L;
 
     private static int echecs = 0;
 
@@ -49,7 +54,7 @@ public class DemoPatients {
         ApplicationContext ctx = ApplicationContext.getInstance();
         Connection connection = ctx.getConnection();
         PatientService patients = ctx.getPatientService();
-        UtilisateurCourant.simuler("secretaire.test", TypeRole.SECRETAIRE);
+        UtilisateurCourant.simuler("secretaire.test", TypeRole.SECRETAIRE, CABINET_RABAT);
         supprimerPatientsDeTest(connection); // au cas où une exécution précédente se serait arrêtée
 
         try {
@@ -84,6 +89,11 @@ public class DemoPatients {
 
                 @Override
                 public void updateObservations(Long idDossier, String observations) {
+                }
+
+                @Override
+                public Map<Long, String> nomsMedecinsTraitants(List<Long> idsPatients) {
+                    return Map.of();
                 }
             };
             PatientService serviceEnPanne = new PatientServiceImpl(new PatientRepoImpl(connection), dossierEnPanne,
@@ -141,7 +151,7 @@ public class DemoPatients {
                 verifier("BNF-02 : la secrétaire ne modifie pas les observations", true);
             }
 
-            UtilisateurCourant.simuler("medecin.test", TypeRole.MEDECIN);
+            UtilisateurCourant.simuler("medecin.test", TypeRole.MEDECIN, CABINET_RABAT);
             dossiers.modifierObservations(p.idPatient(), "Allergie à surveiller.");
             verifier("BF-09 : le médecin enregistre les observations",
                     "Allergie à surveiller.".equals(dossiers.trouverParPatient(p.idPatient()).observations()));
@@ -149,9 +159,37 @@ public class DemoPatients {
             verifier("Le médecin peut ajouter un patient (mêmes droits que la secrétaire)",
                     creeParMedecin.idPatient() != null);
 
-            UtilisateurCourant.simuler("secretaire.test", TypeRole.SECRETAIRE);
+            UtilisateurCourant.simuler("secretaire.test", TypeRole.SECRETAIRE, CABINET_RABAT);
             verifier("BNF-02 : la secrétaire ne voit pas les observations",
                     dossiers.trouverParPatient(p.idPatient()).observations() == null);
+
+            // ---- Maquette E-02 : la liste affiche le médecin traitant
+            String medecinAffiche = patients.trouverParId(p.idPatient()).nomMedecinTraitant();
+            verifier("E-02 : la liste affiche le médecin traitant (" + medecinAffiche + ")",
+                    medecinAffiche != null && medecinAffiche.startsWith("Dr "));
+
+            // ---- Plusieurs cabinets : chaque cabinet ne voit que ses patients
+            UtilisateurCourant.simuler("secretaire.sale", TypeRole.SECRETAIRE, CABINET_SALE);
+            verifier("Cabinets : le cabinet de Salé ne voit pas les patients de Rabat",
+                    patients.rechercher(PREFIXE_CIN).isEmpty());
+            try {
+                patients.trouverParId(p.idPatient());
+                verifier("Cabinets : la fiche d'un patient de Rabat est refusée à Salé", false);
+            } catch (ServiceException attendu) {
+                verifier("Cabinets : la fiche d'un patient de Rabat est refusée à Salé", true);
+            }
+            try {
+                dossiers.trouverParPatient(p.idPatient());
+                verifier("Cabinets : le dossier d'un patient de Rabat est refusé à Salé", false);
+            } catch (ServiceException attendu) {
+                verifier("Cabinets : le dossier d'un patient de Rabat est refusé à Salé", true);
+            }
+            PatientDto patientSale = patients.creer(nouveauPatient(PREFIXE_CIN + "4", "Testeur", "Sale"));
+            verifier("Cabinets : un patient créé à Salé est visible à Salé",
+                    patients.rechercher(PREFIXE_CIN + "4").size() == 1);
+            UtilisateurCourant.simuler("secretaire.test", TypeRole.SECRETAIRE, CABINET_RABAT);
+            verifier("Cabinets : ce patient n'est pas visible à Rabat",
+                    patients.rechercher(PREFIXE_CIN + "4").isEmpty() && patientSale.idPatient() != null);
         } finally {
             supprimerPatientsDeTest(connection);
             UtilisateurCourant.fermerSession();

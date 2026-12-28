@@ -19,6 +19,18 @@ public class PatientRepoImpl implements PatientRepo {
     private static final String SELECT =
             "SELECT id, cin, nom, prenom, dateNaissance, sexe, telephone, adresse FROM patient";
 
+    /**
+     * Patients d'un cabinet : le patient est relié au cabinet par son dossier médical (dossiermedical.cabinet_id).
+     * « p. » et « d. » sont les noms courts des deux tables dans la requête.
+     */
+    private static final String SELECT_CABINET =
+            "SELECT p.id, p.cin, p.nom, p.prenom, p.dateNaissance, p.sexe, p.telephone, p.adresse "
+            + "FROM patient p JOIN dossiermedical d ON d.patient_id = p.id";
+
+    /** Condition commune : le bon cabinet ET le mot cherché dans le CIN, le nom ou le prénom. */
+    private static final String CONDITION_CABINET =
+            " WHERE d.cabinet_id = ? AND (LOWER(p.cin) LIKE ? OR LOWER(p.nom) LIKE ? OR LOWER(p.prenom) LIKE ?)";
+
     private final Connection connection;
 
     public PatientRepoImpl(Connection connection) {
@@ -41,22 +53,21 @@ public class PatientRepoImpl implements PatientRepo {
      * Un index sur ces colonnes (voir schema.sql) garde la recherche rapide (BNF-04).
      */
     @Override
-    public List<Patient> rechercher(String motCle) {
-        String motif = "%" + (motCle == null ? "" : motCle.trim().toLowerCase()) + "%";
-        String sql = SELECT
-                + " WHERE LOWER(cin) LIKE ? OR LOWER(nom) LIKE ? OR LOWER(prenom) LIKE ?"
-                + " ORDER BY nom, prenom";
-        return lireListe(sql, motif, motif, motif);
+    public List<Patient> rechercher(String motCle, Long idCabinet) {
+        String motif = motif(motCle);
+        String sql = SELECT_CABINET + CONDITION_CABINET + " ORDER BY p.nom, p.prenom";
+        return lireListe(sql, idCabinet, motif, motif, motif);
     }
 
     @Override
-    public int compter(String motCle) {
+    public int compter(String motCle, Long idCabinet) {
         String motif = motif(motCle);
-        String sql = "SELECT COUNT(*) FROM patient WHERE LOWER(cin) LIKE ? OR LOWER(nom) LIKE ? OR LOWER(prenom) LIKE ?";
+        String sql = "SELECT COUNT(*) FROM patient p JOIN dossiermedical d ON d.patient_id = p.id" + CONDITION_CABINET;
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
-            ps.setString(1, motif);
+            ps.setLong(1, idCabinet);
             ps.setString(2, motif);
             ps.setString(3, motif);
+            ps.setString(4, motif);
             try (ResultSet rs = ps.executeQuery()) {
                 rs.next();
                 return rs.getInt(1);
@@ -67,12 +78,10 @@ public class PatientRepoImpl implements PatientRepo {
     }
 
     @Override
-    public List<Patient> rechercherPage(String motCle, int debut, int taille) {
+    public List<Patient> rechercherPage(String motCle, Long idCabinet, int debut, int taille) {
         String motif = motif(motCle);
-        String sql = SELECT
-                + " WHERE LOWER(cin) LIKE ? OR LOWER(nom) LIKE ? OR LOWER(prenom) LIKE ?"
-                + " ORDER BY nom, prenom LIMIT ? OFFSET ?";
-        return lireListe(sql, motif, motif, motif, taille, debut);
+        String sql = SELECT_CABINET + CONDITION_CABINET + " ORDER BY p.nom, p.prenom LIMIT ? OFFSET ?";
+        return lireListe(sql, idCabinet, motif, motif, motif, taille, debut);
     }
 
     /** « el amrani » devient « %el amrani% » : le mot peut être n'importe où dans la colonne. */

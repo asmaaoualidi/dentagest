@@ -12,6 +12,7 @@ import com.dentagest.repository.api.DossierMedicalRepo;
 import com.dentagest.repository.api.PatientRepo;
 import com.dentagest.securite.ControleAcces;
 import com.dentagest.securite.Droit;
+import com.dentagest.securite.UtilisateurCourant;
 import com.dentagest.service.api.PatientFormValidator;
 import com.dentagest.service.api.PatientService;
 import com.dentagest.service.transaction.JdbcTransactionManager;
@@ -44,17 +45,15 @@ public class PatientServiceImpl implements PatientService {
 
     @Override
     public List<PatientDto> lister() {
-        controleAcces.verifierConsultation(Droit.PATIENTS);
-        return versDtos(patientRepo.findAll());
+        return rechercher("");
     }
 
+    /** Seuls les patients du cabinet de l'utilisateur connecté sont trouvés. */
     @Override
     public List<PatientDto> rechercher(String motCle) {
         controleAcces.verifierConsultation(Droit.PATIENTS);
-        if (ReglesSaisie.estVide(motCle)) {
-            return versDtos(patientRepo.findAll());
-        }
-        return versDtos(patientRepo.rechercher(motCle));
+        String mot = ReglesSaisie.estVide(motCle) ? "" : motCle;
+        return versDtos(patientRepo.rechercher(mot, cabinetCourant()));
     }
 
     @Override
@@ -63,18 +62,19 @@ public class PatientServiceImpl implements PatientService {
         if (taille < 1) {
             throw new ServiceException("La taille d'une page doit être positive.");
         }
-        int total = patientRepo.compter(motCle);
+        Long idCabinet = cabinetCourant();
+        int total = patientRepo.compter(motCle, idCabinet);
         int nombrePages = Math.max(1, (total + taille - 1) / taille); // division arrondie au-dessus
         int pageValide = Math.min(Math.max(page, 1), nombrePages);
         int debut = (pageValide - 1) * taille;
-        List<PatientDto> patients = versDtos(patientRepo.rechercherPage(motCle, debut, taille));
+        List<PatientDto> patients = versDtos(patientRepo.rechercherPage(motCle, idCabinet, debut, taille));
         return new PatientPageDto(patients, pageValide, nombrePages, total);
     }
 
     @Override
     public PatientDto trouverParId(Long idPatient) {
         controleAcces.verifierConsultation(Droit.PATIENTS);
-        return versDto(patientExistant(idPatient));
+        return versDtos(List.of(patientExistant(idPatient))).get(0);
     }
 
     @Override
@@ -93,9 +93,11 @@ public class PatientServiceImpl implements PatientService {
         // BF-08 : le patient et son dossier médical sont créés dans UNE transaction.
         // CA-08 : si la création du dossier échoue, la transaction est annulée
         // (rollback) et le patient n'est pas enregistré non plus.
+        Long idCabinet = cabinetCourant(); // le dossier est géré par le cabinet de l'utilisateur connecté
         Patient cree = transactions.executer(() -> {
             Patient enregistre = patientRepo.save(patient);
-            DossierMedical dossier = new DossierMedical(null, enregistre.getIdPatient(), LocalDate.now(), null, null);
+            DossierMedical dossier = new DossierMedical(null, enregistre.getIdPatient(), LocalDate.now(), null, null,
+                    idCabinet);
             dossierRepo.save(dossier);
             return enregistre;
         });
@@ -140,16 +142,34 @@ public class PatientServiceImpl implements PatientService {
             throw new ServiceException("Aucun patient sélectionné.");
         }
         Patient patient = patientRepo.findById(idPatient);
-        if (patient == null) {
+        DossierMedical dossier = patient == null ? null : dossierRepo.findByPatient(idPatient);
+        // Un patient d'un autre cabinet est traité comme introuvable : on ne révèle pas qu'il existe.
+        if (patient == null || dossier == null || !dossier.getIdCabinet().equals(cabinetCourant())) {
             throw new ServiceException("Patient introuvable : " + idPatient);
         }
         return patient;
     }
 
+    /** Cabinet de l'utilisateur connecté ; un compte sans cabinet ne voit aucun patient. */
+    private Long cabinetCourant() {
+        Long idCabinet = UtilisateurCourant.getIdCabinet();
+        if (idCabinet == null) {
+            throw new ServiceException("Votre compte n'est rattaché à aucun cabinet : demandez à l'administrateur.");
+        }
+        return idCabinet;
+    }
+
+    /** Patients vers DTO, avec le nom de leur médecin traitant lu en une seule requête. */
     private List<PatientDto> versDtos(List<Patient> patients) {
-        List<PatientDto> dtos = new ArrayList<>();
+        List<Long> ids = new ArrayList<>();
         for (Patient patient : patients) {
-            dtos.add(versDto(patient));
+            ids.add(patient.getIdPatient());
+        }
+        Map<Long, String> medecins = dossierRepo.nomsMedecinsTraitants(ids);
+        List<PatientDto> dtos = new ArrayList<>();
+        for (Patient p : patients) {
+            dtos.add(new PatientDto(p.getIdPatient(), p.getCin(), p.getNom(), p.getPrenom(), p.getDateNaissance(),
+                    p.getSexe(), p.getTelephone(), p.getAdresse(), medecins.get(p.getIdPatient())));
         }
         return dtos;
     }

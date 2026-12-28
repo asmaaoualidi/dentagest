@@ -22,12 +22,16 @@ import com.dentagest.ui.medicament.MedicamentsView;
 import com.dentagest.ui.patient.PatientsView;
 import com.dentagest.ui.session.ChangerMotDePasseDialog;
 import com.dentagest.ui.session.ProfilDialog;
+import com.dentagest.ui.session.SurveillanceInactivite;
+import com.dentagest.ui.tableaudebord.TableauDeBordAdminView;
 import com.dentagest.ui.utilisateur.UtilisateursView;
 import com.dentagest.ui.theme.LogoDentaGest;
+import com.dentagest.ui.theme.Messages;
 import com.dentagest.ui.theme.Theme;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Dimension;
+import java.awt.Window;
 import java.awt.Image;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
@@ -50,6 +54,8 @@ public class FenetrePrincipale extends JFrame {
     private static final List<EntreeMenu> TOUTES_LES_PAGES = List.of(
             // Page Home de la secrétaire : première entrée, ouverte à la connexion.
             new EntreeMenu("HOME", "Accueil", Droit.ACCUEIL, false, "Maryam Khalfaoui"),
+            // Page « Home » de l'administrateur : vue d'ensemble des comptes et des cabinets (demande du professeur).
+            new EntreeMenu("HOME_ADMIN", "Home", Droit.COMPTES, true, "Sara Moudnib"),
             new EntreeMenu("UTILISATEURS", "Utilisateurs", Droit.COMPTES, true, "Sara Moudnib"),
             new EntreeMenu("CABINET", "Cabinets", Droit.CABINET, true, "Sara Moudnib"),
             // Patients et dossiers médicaux : une seule entrée ; les consultations sont un volet du dossier.
@@ -70,6 +76,8 @@ public class FenetrePrincipale extends JFrame {
     private EnTete enTete;
     /** Actions de rafraîchissement des pages, lancées à chaque affichage. */
     private final Map<String, Runnable> chargeurs = new HashMap<>();
+    /** BNF-01 : ferme la session après une période sans activité. */
+    private final SurveillanceInactivite inactivite;
 
     public FenetrePrincipale(ApplicationContext contexte, Runnable seDeconnecter) {
         super("DentaGest — Gestion du cabinet dentaire");
@@ -77,6 +85,7 @@ public class FenetrePrincipale extends JFrame {
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setMinimumSize(new Dimension(1180, 720));
         setIconImage(imageLogo());
+        inactivite = new SurveillanceInactivite(() -> fermerSessionInactive(seDeconnecter));
 
         List<EntreeMenu> autorisees = pagesAutorisees(contexte.getControleAcces());
         menu = new MenuLateral(autorisees, this::afficher);
@@ -90,6 +99,7 @@ public class FenetrePrincipale extends JFrame {
                 () -> ouvrirProfil(),
                 () -> new ChangerMotDePasseDialog(this, contexte.getAuthController()).setVisible(true),
                 () -> {
+                    inactivite.arreter();
                     dispose();
                     seDeconnecter.run();
                 });
@@ -105,6 +115,23 @@ public class FenetrePrincipale extends JFrame {
             afficher(autorisees.get(0).page());
         }
         setLocationRelativeTo(null);
+
+        inactivite.demarrer();
+    }
+
+    /**
+     * BNF-01 : après la période d'inactivité, les fenêtres ouvertes (dossier, formulaire…) sont fermées,
+     * un message l'explique, puis la session est fermée comme avec « Se déconnecter »
+     * (le jeton « Se souvenir de moi » de ce poste est supprimé : il faudra retaper le mot de passe).
+     */
+    private void fermerSessionInactive(Runnable seDeconnecter) {
+        for (Window fenetre : getOwnedWindows()) {
+            fenetre.dispose();
+        }
+        Messages.information(this, "Votre session a été fermée après " + inactivite.delaiEnTexte()
+                + " sans activité. Reconnectez-vous pour continuer.");
+        dispose();
+        seDeconnecter.run();
     }
 
     /** « Mon profil » : après enregistrement, l'en-tête affiche le nouveau nom. */
@@ -144,6 +171,11 @@ public class FenetrePrincipale extends JFrame {
         switch (entree.page()) {
             case "HOME":
                 return pageHome(entree.page());
+            case "HOME_ADMIN": {
+                TableauDeBordAdminView vue = new TableauDeBordAdminView(contexte.getTableauDeBordController());
+                chargeurs.put(entree.page(), vue::charger); // chiffres relus à chaque ouverture
+                return vue;
+            }
             case "UTILISATEURS":
                 return new UtilisateursView(contexte.getUtilisateurController());
             case "CABINET":
@@ -228,4 +260,3 @@ public class FenetrePrincipale extends JFrame {
         return image;
     }
 }
-

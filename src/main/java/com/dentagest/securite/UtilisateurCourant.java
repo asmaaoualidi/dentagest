@@ -49,6 +49,11 @@ public final class UtilisateurCourant {
         ouvrirSession(null, loginCompte, loginCompte, roleCompte);
     }
 
+    /** Session simulée dans un cabinet donné (les patients sont rangés par cabinet). */
+    public static void simuler(String loginCompte, TypeRole roleCompte, Long cabinetCompte) {
+        ouvrirSession(null, loginCompte, loginCompte, roleCompte, cabinetCompte);
+    }
+
     public static void fermerSession() {
         idUser = null;
         login = null;
