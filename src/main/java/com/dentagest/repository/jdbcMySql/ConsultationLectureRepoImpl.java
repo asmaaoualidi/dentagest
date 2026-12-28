@@ -12,7 +12,10 @@ public class ConsultationLectureRepoImpl extends BaseRepo implements Consultatio
         return sql(() -> Jdbc.sum(cx(), "SELECT SUM(prixApplique) FROM consultation_acte WHERE consultation_id = ?",
                 idConsultation));
     }
-
+    @Override
+    public boolean estTerminee(Long idConsultation) {
+        return sql(() -> Jdbc.queryOne(cx(), "SELECT terminee FROM consultation WHERE id = ?", rs -> rs.getBoolean(1), idConsultation).orElse(false));
+    }
     @Override
     public Long dossierDeConsultation(Long idConsultation) {
         return sql(() -> Jdbc.queryOne(cx(), "SELECT dossier_id FROM consultation WHERE id = ?",

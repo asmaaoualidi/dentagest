@@ -40,7 +40,7 @@ public final class Icones implements Icon {
         g2.setStroke(new BasicStroke(1.7f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         g2.translate(x, y);
         switch (page) {
-            case "HOME" -> { // maison
+            case "HOME","HOME_ADMIN" -> { // maison
                 g2.drawPolyline(new int[]{2, 10, 18}, new int[]{9, 2, 9}, 3);
                 g2.drawPolyline(new int[]{4, 4, 16, 16}, new int[]{8, 18, 18, 8}, 4);
                 g2.drawRect(8, 12, 4, 6);
