@@ -1,7 +1,9 @@
-
 package com.dentagest.ui.view;
 
 import com.dentagest.config.ApplicationContext;
+import com.dentagest.ui.theme.BoutonArrondi;
+import com.dentagest.ui.theme.Theme;
+import com.dentagest.ui.theme.PastilleStatut;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
@@ -21,11 +23,19 @@ public class AgendaPanel extends JPanel {
     private final JComboBox<MedecinItem> medecinCombo = new JComboBox<>();
 
     private final JTextField dateField =
-            new JTextField(LocalDate.now().plusDays(1).toString());
+            new JTextField();
     private final JTextField heureField = new JTextField("09:00");
     private final JTextField motifField = new JTextField();
 
     private Long rendezVousSelectionne = null;
+
+    /** Durée d'un rendez-vous : deux rendez-vous d'un même médecin ne doivent pas se chevaucher. */
+    private static final int DUREE_MINUTES = 30;
+
+    private static final DateTimeFormatter FORMAT_DATE =
+            DateTimeFormatter.ofPattern("dd/MM/uuuu")
+                    .withResolverStyle(java.time.format.ResolverStyle.STRICT);
+    private java.awt.event.MouseListener doubleClic;
 
     private final DefaultTableModel model = new DefaultTableModel(
             new String[]{
@@ -59,33 +69,29 @@ public class AgendaPanel extends JPanel {
 
     private void construireInterface() {
         setLayout(new BorderLayout(10, 10));
-        setBackground(new Color(245, 247, 250));
-        setBorder(BorderFactory.createEmptyBorder(12, 15, 12, 15));
+        setBackground(Theme.FOND);
+        setBorder(BorderFactory.createEmptyBorder(26, 30, 26, 30));
 
-        JLabel titre = new JLabel("Agenda et rendez-vous");
-        titre.setFont(new Font("Arial", Font.BOLD, 23));
-        titre.setForeground(new Color(30, 65, 110));
+        JLabel titre = Theme.titre("Agenda et rendez-vous");
 
-        JLabel description = new JLabel(
-                "Consultez le calendrier et gérez les rendez-vous du cabinet"
-        );
-        description.setFont(new Font("Arial", Font.PLAIN, 12));
+        JLabel description = Theme.sousTitre(
+                "Consultez le calendrier et gérez les rendez-vous du cabinet");
 
         JPanel entete = new JPanel(new GridLayout(2, 1, 3, 3));
         entete.setOpaque(false);
         entete.add(titre);
         entete.add(description);
 
-        JButton nouveauButton = new JButton("+ Nouveau rendez-vous");
+        BoutonArrondi nouveauButton = new BoutonArrondi("+ Nouveau rendez-vous", BoutonArrondi.Style.PRINCIPAL);
         nouveauButton.addActionListener(e ->
                 preparerNouveauRendezVous(LocalDateTime.now().plusDays(1)
                         .withHour(9).withMinute(0).withSecond(0).withNano(0))
         );
 
-        JButton listeButton = new JButton("Liste des rendez-vous");
+        BoutonArrondi listeButton = new BoutonArrondi("Liste des rendez-vous", BoutonArrondi.Style.SECONDAIRE);
         listeButton.addActionListener(e -> afficherListeRendezVous());
 
-        JButton actualiserButton = new JButton("Actualiser");
+        BoutonArrondi actualiserButton = new BoutonArrondi("Actualiser", BoutonArrondi.Style.SECONDAIRE);
         actualiserButton.addActionListener(e -> chargerRendezVous());
 
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 3));
@@ -106,7 +112,7 @@ public class AgendaPanel extends JPanel {
     public void preparerNouveauRendezVous(LocalDateTime dateHeure) {
         reinitialiserFormulaire();
 
-        dateField.setText(dateHeure.toLocalDate().toString());
+        dateField.setText(dateHeure.toLocalDate().format(FORMAT_DATE));
         heureField.setText(dateHeure.toLocalTime().format(
                 DateTimeFormatter.ofPattern("HH:mm")
         ));
@@ -125,7 +131,7 @@ public class AgendaPanel extends JPanel {
         formulaire.add(new JLabel("Médecin :"));
         formulaire.add(medecinCombo);
 
-        formulaire.add(new JLabel("Date (AAAA-MM-JJ) :"));
+        formulaire.add(new JLabel("Date (jj/mm/aaaa) :"));
         formulaire.add(dateField);
 
         formulaire.add(new JLabel("Heure (HH:MM) :"));
@@ -141,10 +147,10 @@ public class AgendaPanel extends JPanel {
                 Dialog.ModalityType.APPLICATION_MODAL
         );
 
-        JButton enregistrerButton = new JButton(
-                modification ? "Enregistrer les modifications" : "Enregistrer"
-        );
-        JButton fermerButton = new JButton("Fermer");
+        BoutonArrondi enregistrerButton = new BoutonArrondi(
+                modification ? "Enregistrer les modifications" : "Enregistrer",
+                BoutonArrondi.Style.PRINCIPAL);
+        BoutonArrondi fermerButton = new BoutonArrondi("Fermer", BoutonArrondi.Style.SECONDAIRE);
 
         enregistrerButton.addActionListener(e -> {
             boolean succes = enregistrerRendezVous(modification);
@@ -304,7 +310,8 @@ public class AgendaPanel extends JPanel {
         )) {
             JOptionPane.showMessageDialog(
                     this,
-                    "Ce médecin possède déjà un rendez-vous à cette date et heure."
+                    "Ce médecin a déjà un rendez-vous à moins de "
+                            + DUREE_MINUTES + " minutes de cet horaire."
             );
             return false;
         }
@@ -379,21 +386,23 @@ public class AgendaPanel extends JPanel {
                 SELECT COUNT(*)
                 FROM rendez_vous
                 WHERE medecin_id = ?
-                  AND date_heure = ?
+                  AND date_heure > ?
+                  AND date_heure < ?
                   AND statut <> 'ANNULE'
                   AND (? IS NULL OR id <> ?)
                 """;
 
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             ps.setLong(1, medecinId);
-            ps.setTimestamp(2, Timestamp.valueOf(dateHeure));
+            ps.setTimestamp(2, Timestamp.valueOf(dateHeure.minusMinutes(DUREE_MINUTES)));
+            ps.setTimestamp(3, Timestamp.valueOf(dateHeure.plusMinutes(DUREE_MINUTES)));
 
             if (idExclu == null) {
-                ps.setNull(3, Types.BIGINT);
                 ps.setNull(4, Types.BIGINT);
+                ps.setNull(5, Types.BIGINT);
             } else {
-                ps.setLong(3, idExclu);
                 ps.setLong(4, idExclu);
+                ps.setLong(5, idExclu);
             }
 
             try (ResultSet rs = ps.executeQuery()) {
@@ -509,7 +518,7 @@ public class AgendaPanel extends JPanel {
         selectionnerPatient(rdv.patientId);
         selectionnerMedecin(rdv.medecinId);
 
-        dateField.setText(rdv.dateHeure.toLocalDate().toString());
+        dateField.setText(rdv.dateHeure.toLocalDate().format(FORMAT_DATE));
         heureField.setText(rdv.dateHeure.toLocalTime().format(
                 DateTimeFormatter.ofPattern("HH:mm")
         ));
@@ -557,22 +566,19 @@ public class AgendaPanel extends JPanel {
     private void afficherListeRendezVous() {
         chargerRendezVous();
 
-        tableau.setRowHeight(27);
-        tableau.setFont(new Font("Arial", Font.PLAIN, 12));
-        tableau.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        Theme.styliserTableau(tableau);
         tableau.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
-        tableau.getTableHeader().setFont(new Font("Arial", Font.BOLD, 12));
-        tableau.getTableHeader().setReorderingAllowed(false);
 
         masquerColonne(0);
         masquerColonne(1);
         masquerColonne(2);
 
-        JScrollPane scroll = new JScrollPane(tableau);
+        tableau.getColumnModel().getColumn(8).setCellRenderer(pastilleStatut());
+        JScrollPane scroll = (JScrollPane) Theme.defilement(tableau);
 
-        JButton consulterButton = new JButton("Consulter / modifier");
-        JButton annulerButton = new JButton("Annuler le rendez-vous");
-        JButton fermerButton = new JButton("Fermer");
+        BoutonArrondi consulterButton = new BoutonArrondi("Consulter / modifier", BoutonArrondi.Style.PRINCIPAL);
+        BoutonArrondi annulerButton = new BoutonArrondi("Annuler le rendez-vous", BoutonArrondi.Style.DANGER);
+        BoutonArrondi fermerButton = new BoutonArrondi("Fermer", BoutonArrondi.Style.SECONDAIRE);
 
         JDialog dialogue = new JDialog(
                 SwingUtilities.getWindowAncestor(this),
@@ -607,7 +613,11 @@ public class AgendaPanel extends JPanel {
 
         fermerButton.addActionListener(e -> dialogue.dispose());
 
-        tableau.addMouseListener(new java.awt.event.MouseAdapter() {
+        // Retirer l'ancien écouteur : sinon le double-clic agit une fois de plus à chaque ouverture.
+        if (doubleClic != null) {
+            tableau.removeMouseListener(doubleClic);
+        }
+        doubleClic = new java.awt.event.MouseAdapter() {
             @Override
             public void mouseClicked(java.awt.event.MouseEvent e) {
                 if (e.getClickCount() == 2) {
@@ -618,7 +628,8 @@ public class AgendaPanel extends JPanel {
                     }
                 }
             }
-        });
+        };
+        tableau.addMouseListener(doubleClic);
 
         JPanel boutons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         boutons.add(consulterButton);
@@ -631,6 +642,30 @@ public class AgendaPanel extends JPanel {
         dialogue.setSize(950, 430);
         dialogue.setLocationRelativeTo(this);
         dialogue.setVisible(true);
+    }
+
+    private static PastilleStatut pastilleStatut() {
+        return new PastilleStatut(new PastilleStatut.Choix() {
+            @Override
+            public Color couleur(Object valeur) {
+                return switch (String.valueOf(valeur)) {
+                    case "PLANIFIE" -> Theme.BLEU;
+                    case "TERMINE" -> Theme.VERT;
+                    case "ANNULE" -> Theme.ROUGE;
+                    default -> Theme.GRIS;
+                };
+            }
+
+            @Override
+            public String texte(Object valeur) {
+                return switch (String.valueOf(valeur)) {
+                    case "PLANIFIE" -> "Planifié";
+                    case "TERMINE" -> "Terminé";
+                    case "ANNULE" -> "Annulé";
+                    default -> String.valueOf(valeur);
+                };
+            }
+        });
     }
 
     private Long getIdSelectionne() {
@@ -678,7 +713,7 @@ public class AgendaPanel extends JPanel {
 
     private LocalDateTime lireDateHeure() {
         try {
-            LocalDate date = LocalDate.parse(dateField.getText().trim());
+            LocalDate date = LocalDate.parse(dateField.getText().trim(), FORMAT_DATE);
             LocalTime heure = LocalTime.parse(heureField.getText().trim());
 
             return LocalDateTime.of(date, heure);
@@ -686,7 +721,7 @@ public class AgendaPanel extends JPanel {
         } catch (Exception e) {
             JOptionPane.showMessageDialog(
                     this,
-                    "Vérifie la date (AAAA-MM-JJ) et l'heure (HH:MM)."
+                    "Vérifie la date (jj/mm/aaaa) et l'heure (HH:MM)."
             );
             return null;
         }
@@ -694,7 +729,7 @@ public class AgendaPanel extends JPanel {
 
     private void reinitialiserFormulaire() {
         rendezVousSelectionne = null;
-        dateField.setText(LocalDate.now().plusDays(1).toString());
+        dateField.setText(LocalDate.now().plusDays(1).format(FORMAT_DATE));
         heureField.setText("09:00");
         motifField.setText("");
     }

@@ -237,7 +237,7 @@ public final class ApplicationContext {
         certificatService = new CertificatServiceImpl(certificatRepo, consultationRepo,
                 new CertificatFormValidatorImpl(), controleAcces);
         soinsLectureService = new SoinsLectureServiceImpl(ordonnanceRepo, certificatRepo, controleAcces);
-        documentsPdfService = new DocumentsPdfService(cabinetService, controleAcces);
+        documentsPdfService = new DocumentsPdfService(cabinetService, controleAcces, consultationRepo::nomMedecin);
         medicamentController = new MedicamentController(medicamentService);
         ordonnanceController = new OrdonnanceController(ordonnanceService, documentsPdfService);
         certificatController = new CertificatController(certificatService, documentsPdfService);

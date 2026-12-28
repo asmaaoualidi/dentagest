@@ -28,4 +28,7 @@ public interface ConsultationRepo extends CrudRepo<Consultation, Long> {
     boolean estTerminee(Long idConsultation);
 
     void terminer(Long idConsultation);
+
+    /** Prénom et nom du médecin de la consultation, ou null s'il est introuvable. */
+    String nomMedecin(Long idConsultation);
 }

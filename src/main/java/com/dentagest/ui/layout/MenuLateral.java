@@ -39,14 +39,14 @@ public class MenuLateral extends JPanel {
     private String pageActive;
 
     /** Pages regroupées dans la liste déroulante « Catalogue ». */
-    private static final Set<String> PAGES_CATALOGUE = Set.of("ACTES", "MEDICAMENTS");
+    private static final Set<String> PAGES_CATALOGUE = Set.of("ANTECEDENTS", "ACTES", "MEDICAMENTS");
     private final List<JButton> sousBoutons = new ArrayList<>();
     private JButton boutonCatalogue;
 
     public MenuLateral(List<EntreeMenu> entrees, Consumer<String> navigation) {
         super(new BorderLayout());
         setBackground(Theme.BLEU);
-        setPreferredSize(new Dimension(230, 0));
+        setPreferredSize(new Dimension(255, 0));
         setBorder(BorderFactory.createEmptyBorder(22, 14, 18, 14));
 
         // Logo du cahier des charges
@@ -68,9 +68,14 @@ public class MenuLateral extends JPanel {
                 }
                 bouton.setBorder(BorderFactory.createEmptyBorder(9, 34, 9, 16));
                 bouton.setVisible(false);
+                // Placé sous « Catalogue », même si d'autres pages sont entre les deux dans la liste.
+                ajouter(liste, bouton);
+                liste.setComponentZOrder(bouton,
+                        liste.getComponentZOrder(boutonCatalogue) + sousBoutons.size() + 1);
                 sousBoutons.add(bouton);
+            } else {
+                ajouter(liste, bouton);
             }
-            ajouter(liste, bouton);
         }
         JPanel haut = new JPanel(new BorderLayout());
         haut.setOpaque(false);
@@ -109,6 +114,8 @@ public class MenuLateral extends JPanel {
     /** Titre « Catalogue » : un clic affiche ou masque Actes et Médicaments. */
     private JButton creerBoutonCatalogue() {
         JButton bouton = new JButton("Catalogue  \u25BE");
+        bouton.setIcon(Icones.de("CATALOGUE"));
+        bouton.setIconTextGap(10);
         bouton.setHorizontalAlignment(SwingConstants.LEFT);
         bouton.setFont(Theme.police(Font.BOLD, 14));
         bouton.setForeground(Color.WHITE);
@@ -148,6 +155,8 @@ public class MenuLateral extends JPanel {
                 super.paintComponent(g);
             }
         };
+        bouton.setIcon(Icones.de(entree.page()));
+        bouton.setIconTextGap(10);
         bouton.setHorizontalAlignment(SwingConstants.LEFT);
         bouton.setFont(Theme.police(Font.BOLD, 14));
         bouton.setForeground(Color.WHITE);
