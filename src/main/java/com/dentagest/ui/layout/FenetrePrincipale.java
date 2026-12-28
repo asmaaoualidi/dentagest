@@ -6,7 +6,6 @@ import com.dentagest.ui.controller.CaisseController;
 import com.dentagest.ui.controller.ChargesDepensesController;
 import com.dentagest.ui.view.AgendaPanel;
 import com.dentagest.ui.view.CaissePanel;
-import com.dentagest.ui.view.CalendrierPanel;
 import com.dentagest.ui.view.ChargesDepensesPanel;
 import java.util.HashMap;
 import java.util.Map;
@@ -50,8 +49,8 @@ public class FenetrePrincipale extends JFrame {
             // Patients et dossiers médicaux : une seule entrée ; les consultations sont un volet du dossier.
             new EntreeMenu("PATIENTS", "Patients / Dossiers", Droit.PATIENTS, false, "Sara Moudnib"),
             new EntreeMenu("ANTECEDENTS", "Antécédents", Droit.ANTECEDENTS, true, "Sara Moudnib"),
-            new EntreeMenu("RENDEZ_VOUS", "Rendez-vous", Droit.RENDEZ_VOUS, true, "Mohamed Abbad"),
-            new EntreeMenu("AGENDA", "Agenda", Droit.AGENDA, false, "Mohamed Abbad"),
+            new EntreeMenu("RENDEZ_VOUS", "Agenda et rendez-vous",
+                    Droit.RENDEZ_VOUS, true, "Mohamed Abbad"),
             new EntreeMenu("ACTES", "Actes", Droit.CATALOGUE_ACTES, false, "Asmaa Oualidi"),
             new EntreeMenu("MEDICAMENTS", "Médicaments", Droit.CATALOGUE_MEDICAMENTS, false, "Asmaa Oualidi"),
             // Une seule entrée « Finances » (onglets Caisse, Charges, Dépenses).
@@ -156,12 +155,7 @@ public class FenetrePrincipale extends JFrame {
                 chargeurs.put(entree.page(), vue::chargerRendezVous);
                 return vue;
             }
-            case "AGENDA": {
-                // Écran de Mohamed : calendrier des rendez-vous.
-                CalendrierPanel vue = new CalendrierPanel();
-                chargeurs.put(entree.page(), vue::afficherCalendrier);
-                return vue;
-            }
+
             case "FINANCES":
                 return pageFinances(entree.page());
             default:
