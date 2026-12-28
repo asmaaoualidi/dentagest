@@ -193,7 +193,7 @@ INSERT INTO role (id, nom, description) VALUES
 INSERT INTO `user` (id, nom, prenom, login, motDePasse, telephone, statut, role_id, cabinet_id) VALUES
     (1, 'Alaoui', 'Karim', 'k.alaoui',
      'pbkdf2$65536$61RZpbF4f8kNGpE32brdRQ==$PpzA/peHmpkMqql/weo8+0er77gXNAFn6ZYMo+YBCTQ=',
-     '0661000001', 'ACTIF', 1, 1),
+     '0661000001', 'ACTIF', 1, NULL),
     (2, 'Tazi', 'Leila', 'dr.tazi',
      'pbkdf2$65536$nl7zO3WCbE1KU03BChNjjA==$P226CGhYX5OwA3t1VYBFtg6mqc6fDn4gcrzgFR8cbGU=',
      '0661000002', 'ACTIF', 2, 1),
@@ -278,19 +278,28 @@ CREATE TABLE dossiermedical (
                                 observations TEXT,
                                 -- BF-09 : médecin traitant du patient (un seul, facultatif, parmi les comptes médecin).
                                 medecin_id BIGINT NULL,
+                                -- Cabinet qui gère le dossier (modèle du cahier des charges : Cabinet 1 – * DossierMedical).
+                                -- Chaque cabinet ne voit que les patients dont il gère le dossier.
+                                cabinet_id BIGINT NOT NULL,
 
                                 CONSTRAINT pk_dossiermedical PRIMARY KEY (id),
                                 CONSTRAINT uq_dossier_patient UNIQUE (patient_id),
                                 CONSTRAINT fk_dossier_patient
                                     FOREIGN KEY (patient_id) REFERENCES patient(id),
                                 CONSTRAINT fk_dossier_medecin
-                                    FOREIGN KEY (medecin_id) REFERENCES medecin(id)
+                                    FOREIGN KEY (medecin_id) REFERENCES medecin(id),
+                                CONSTRAINT fk_dossier_cabinet
+                                    FOREIGN KEY (cabinet_id) REFERENCES cabinet(id)
 );
 
 -- Un dossier pour chacun des 20 patients de test, avec le même identifiant que le patient
 -- (les consultations de test d'Asmaa utilisent les dossiers 1 à 3).
-INSERT INTO dossiermedical (id, patient_id, date_creation)
-SELECT id, id, CURDATE() FROM patient;
+INSERT INTO dossiermedical (id, patient_id, date_creation, cabinet_id)
+SELECT id, id, CURDATE(), 1 FROM patient;
+
+-- Les 3 derniers patients de test sont suivis par le cabinet de Salé (2) : la secrétaire r.chami les voit,
+-- les comptes du cabinet de Rabat (1) ne les voient pas.
+UPDATE dossiermedical SET cabinet_id = 2 WHERE patient_id IN (18, 19, 20);
 
 -- Médecin traitant de quelques patients de test (BF-09) : Dr Tazi (2) et Dr Benjelloun (3).
 UPDATE dossiermedical SET medecin_id = 2 WHERE patient_id IN (1, 2, 3, 4, 5);

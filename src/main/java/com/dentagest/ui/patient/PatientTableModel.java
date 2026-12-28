@@ -14,7 +14,7 @@ public class PatientTableModel extends AbstractTableModel {
 
     private static final long serialVersionUID = 1L;
 
-    private static final String[] COLONNES = {"CIN", "Nom", "Prénom", "Naissance", "Téléphone"};
+    private static final String[] COLONNES = {"CIN", "Nom", "Prénom", "Naissance", "Téléphone", "Médecin traitant"};
 
     private List<PatientDto> patients = new ArrayList<>();
 
@@ -56,6 +56,8 @@ public class PatientTableModel extends AbstractTableModel {
                 return p.dateNaissance() == null ? "—" : PatientController.FORMAT_DATE.format(p.dateNaissance());
             case 4:
                 return p.telephone() == null ? "—" : p.telephone();
+            case 5: // maquette E-02 du cahier des charges
+                return p.nomMedecinTraitant() == null ? "—" : p.nomMedecinTraitant();
             default:
                 return "";
         }
