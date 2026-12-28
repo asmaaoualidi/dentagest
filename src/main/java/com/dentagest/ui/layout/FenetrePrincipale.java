@@ -2,8 +2,12 @@ package com.dentagest.ui.layout;
 
 import com.dentagest.config.ApplicationContext;
 import com.dentagest.securite.UtilisateurCourant;
+import com.dentagest.repository.jdbcMySql.AccueilRepoImpl;
+import com.dentagest.service.impl.AccueilServiceImpl;
+import com.dentagest.ui.controller.AccueilController;
 import com.dentagest.ui.controller.CaisseController;
 import com.dentagest.ui.controller.ChargesDepensesController;
+import com.dentagest.ui.view.AccueilPanel;
 import com.dentagest.ui.view.AgendaPanel;
 import com.dentagest.ui.view.CaissePanel;
 import com.dentagest.ui.view.CalendrierPanel;
@@ -45,6 +49,8 @@ public class FenetrePrincipale extends JFrame {
 
     /** Toutes les pages de l'application, avec le droit nécessaire et le responsable. */
     private static final List<EntreeMenu> TOUTES_LES_PAGES = List.of(
+            // Page Home de la secrétaire : première entrée, ouverte à la connexion.
+            new EntreeMenu("HOME", "Home", Droit.ACCUEIL, false, "Maryam Khalfaoui"),
             new EntreeMenu("UTILISATEURS", "Utilisateurs", Droit.COMPTES, true, "Sara Moudnib"),
             new EntreeMenu("CABINET", "Cabinets", Droit.CABINET, true, "Sara Moudnib"),
             // Patients et dossiers médicaux : une seule entrée ; les consultations sont un volet du dossier.
@@ -137,6 +143,8 @@ public class FenetrePrincipale extends JFrame {
     /** Écrans déjà développés ; page provisoire pour ceux qui ne sont pas encore prêts. */
     private JComponent creerPage(EntreeMenu entree) {
         switch (entree.page()) {
+            case "HOME":
+                return pageHome(entree.page());
             case "UTILISATEURS":
                 return new UtilisateursView(contexte.getUtilisateurController());
             case "CABINET":
@@ -172,6 +180,18 @@ public class FenetrePrincipale extends JFrame {
     /** Rôle de la session en cours, au format attendu par les services du module 4. */
     private String roleCourant() {
         return UtilisateurCourant.getRole().name();
+    }
+
+    /** Page « Home » : chiffres du jour et boutons qui ouvrent les pages Patients, Rendez-vous et Finances. */
+    private JComponent pageHome(String page) {
+        AccueilPanel vue = new AccueilPanel();
+        AccueilController controleur = new AccueilController(vue,
+                new AccueilServiceImpl(new AccueilRepoImpl()), roleCourant());
+        vue.setOnPatients(() -> afficher("PATIENTS"));
+        vue.setOnRendezVous(() -> afficher("RENDEZ_VOUS"));
+        vue.setOnFinances(() -> afficher("FINANCES"));
+        chargeurs.put(page, controleur::charger);
+        return vue;
     }
 
     /** Page « Finances » : un onglet par écran autorisé pour le rôle courant. */
@@ -214,3 +234,4 @@ public class FenetrePrincipale extends JFrame {
         return image;
     }
 }
+
