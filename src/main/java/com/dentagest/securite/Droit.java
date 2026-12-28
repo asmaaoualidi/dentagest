@@ -1,3 +1,4 @@
+
 package com.dentagest.securite;
 
 import static com.dentagest.securite.NiveauAcces.AUCUN;
@@ -17,6 +18,7 @@ public enum Droit {
     AUTHENTIFICATION("Authentification", "Se connecter et se déconnecter",       GERER,      GERER,      GERER),
     COMPTES("Comptes", "Créer, modifier, désactiver un compte et attribuer un rôle", GERER, AUCUN, AUCUN),
     CABINET("Cabinets", "Créer et modifier les cabinets",                         GERER,      AUCUN,      AUCUN),
+    ACCUEIL("Accueil", "Voir la page Home (rendez-vous du jour, chiffres, accès rapides)", AUCUN, CONSULTER, AUCUN),
 
     CATALOGUE_ACTES("Catalogues", "Gérer les actes et leurs prix de base",        AUCUN,      CONSULTER,  GERER),
     CATALOGUE_MEDICAMENTS("Catalogues", "Gérer les médicaments",                  AUCUN,      CONSULTER,  GERER),
