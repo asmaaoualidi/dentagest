@@ -64,6 +64,8 @@ public class ConsultationFormValidatorImpl implements ConsultationFormValidator 
     private void verifierContenu(Map<String, String> erreurs, LocalDate date, String diagnostic, String remarque) {
         if (date == null) {
             erreurs.put("dateConsultation", "La date de la consultation est obligatoire.");
+        } else if (date.isAfter(LocalDate.now())) {
+            erreurs.put("dateConsultation", "La date de la consultation est invalide.");
         }
         if (diagnostic != null && diagnostic.trim().length() > LONGUEUR_MAX_TEXTE) {
             erreurs.put("diagnostic", "Le diagnostic ne doit pas dépasser 500 caractères.");

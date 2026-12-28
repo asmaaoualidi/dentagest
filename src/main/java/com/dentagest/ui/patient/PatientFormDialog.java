@@ -5,6 +5,7 @@ import com.dentagest.dto.patient.PatientDto;
 import com.dentagest.ui.controller.PatientController;
 import com.dentagest.ui.controller.Resultat;
 import com.dentagest.ui.theme.BoutonArrondi;
+import com.dentagest.ui.theme.ChampDate;
 import com.dentagest.ui.theme.Formulaire;
 import com.dentagest.ui.theme.Messages;
 import com.dentagest.ui.theme.Theme;
@@ -36,7 +37,7 @@ public class PatientFormDialog extends JDialog {
     private final JTextField cin = Theme.champ();
     private final JTextField nom = Theme.champ();
     private final JTextField prenom = Theme.champ();
-    private final JTextField dateNaissance = Theme.champ();
+    private final ChampDate dateNaissance = new ChampDate(true); // texte ou calendrier
     private final JComboBox<Sexe> sexe = new JComboBox<>(Sexe.values());
     private final JTextField telephone = Theme.champ();
     private final JTextField adresse = Theme.champ();
@@ -59,7 +60,7 @@ public class PatientFormDialog extends JDialog {
         titres.add(Theme.titre(mode == Mode.CREATION ? "Nouveau patient" : patient.nomComplet()));
         titres.add(Theme.sousTitre(mode == Mode.CONSULTATION
                 ? "Fiche en lecture seule"
-                : "Les champs marqués * sont obligatoires. Date au format jj/mm/aaaa."));
+                : "Les champs marqués * sont obligatoires. Date : jj/mm/aaaa ou bouton « Calendrier »."));
         contenu.add(titres, BorderLayout.NORTH);
 
         Theme.styliserListe(sexe);
@@ -132,7 +133,8 @@ public class PatientFormDialog extends JDialog {
     }
 
     private void verrouiller() {
-        JTextField[] champs = {cin, nom, prenom, dateNaissance, telephone, adresse};
+        dateNaissance.verrouiller();
+        JTextField[] champs = {cin, nom, prenom, telephone, adresse};
         for (JTextField champ : champs) {
             champ.setEditable(false);
             champ.setBackground(Theme.FOND);
