@@ -83,6 +83,8 @@ public class Formulaire extends JPanel {
             JComponent champ = champs.get(cle);
             if (champ instanceof JTextField) {
                 ((JTextField) champ).setBorder(Theme.bordureChamp(message != null));
+            } else if (champ instanceof ChampDate) {
+                ((ChampDate) champ).champTexte().setBorder(Theme.bordureChamp(message != null));
             }
         }
     }
