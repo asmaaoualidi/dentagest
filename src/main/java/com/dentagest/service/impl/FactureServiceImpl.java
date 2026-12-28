@@ -42,6 +42,10 @@ public class FactureServiceImpl implements FactureService {
             if (idDossier == null) {
                 throw new FinanceException("Consultation introuvable.");
             }
+            if (!consultationRepo.estTerminee(idConsultation)) {
+                throw new FinanceException("Terminez la consultation avant d'établir sa facture.");
+            }
+
             BigDecimal montant = FinanceRules.arrondir(consultationRepo.totalActes(idConsultation));
             if (montant.signum() <= 0) {
                 throw new FinanceException("La consultation ne contient aucun acte facturable.");

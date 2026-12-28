@@ -99,9 +99,11 @@ public class FactureRepoImpl extends BaseRepo implements FactureRepo {
         return sql(() -> Jdbc.query(cx(), "SELECT c.id, c.dateConsultation, "
                 + "(SELECT COALESCE(SUM(ca.prixApplique), 0) FROM consultation_acte ca WHERE ca.consultation_id = c.id) "
                 + "FROM consultation c WHERE c.dossier_id = ? "
+                + "AND c.terminee = TRUE "
                 + "AND NOT EXISTS (SELECT 1 FROM Facture f WHERE f.consultation_id = c.id) "
                 + "AND EXISTS (SELECT 1 FROM consultation_acte ca2 WHERE ca2.consultation_id = c.id) "
                 + "ORDER BY c.dateConsultation DESC, c.id DESC",
+
                 rs -> new ConsultationFacturableDto(rs.getLong(1), rs.getDate(2).toLocalDate(), rs.getBigDecimal(3)),
                 idDossier));
     }

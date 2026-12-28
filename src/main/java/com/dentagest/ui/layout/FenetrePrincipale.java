@@ -55,7 +55,7 @@ public class FenetrePrincipale extends JFrame {
             // Page Home de la secrétaire : première entrée, ouverte à la connexion.
             new EntreeMenu("HOME", "Accueil", Droit.ACCUEIL, false, "Maryam Khalfaoui"),
             // Page « Home » de l'administrateur : vue d'ensemble des comptes et des cabinets (demande du professeur).
-            new EntreeMenu("HOME_ADMIN", "Home", Droit.COMPTES, true, "Sara Moudnib"),
+            new EntreeMenu("HOME_ADMIN", "Accueil", Droit.COMPTES, true, "Sara Moudnib"),
             new EntreeMenu("UTILISATEURS", "Utilisateurs", Droit.COMPTES, true, "Sara Moudnib"),
             new EntreeMenu("CABINET", "Cabinets", Droit.CABINET, true, "Sara Moudnib"),
             // Patients et dossiers médicaux : une seule entrée ; les consultations sont un volet du dossier.
