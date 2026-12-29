@@ -28,7 +28,7 @@ import javax.swing.SwingUtilities;
 
 /**
  * Champ de date avec un petit calendrier : on peut taper la date (jj/mm/aaaa)
- * ou cliquer sur « Calendrier » et choisir le mois, l'année puis le jour.
+ * ou cliquer sur l'icône de calendrier, à droite dans le champ, et choisir le mois, l'année puis le jour.
  * Le texte reste la valeur du champ : le contrôleur le lit comme avant.
  *
  * Le calendrier s'ouvre dans une petite fenêtre sans bordure (JDialog) et non dans un JPopupMenu :
@@ -45,7 +45,8 @@ public class ChampDate extends JPanel {
     private static final int PREMIERE_ANNEE = 1900;
 
     private final JTextField texte = Theme.champ();
-    private final BoutonArrondi bouton = new BoutonArrondi("Calendrier", BoutonArrondi.Style.SECONDAIRE);
+    /** Icône dans le champ, à droite : un clic ouvre le calendrier. */
+    private final JButton bouton = new JButton(new IconeCalendrier(Theme.BLEU));
     private final JPanel contenu = new JPanel(new BorderLayout(0, 8));
     private JDialog fenetre;
     private final JComboBox<String> choixMois = new JComboBox<>(MOIS);
@@ -56,11 +57,20 @@ public class ChampDate extends JPanel {
     private boolean miseAJour; // évite de redessiner pendant qu'on change les deux listes
 
     public ChampDate(boolean jusquAujourdhui) {
-        super(new BorderLayout(8, 0));
+        super(new BorderLayout());
         this.jusquAujourdhui = jusquAujourdhui;
         setOpaque(false);
+        // L'icône est posée DANS le champ de saisie, à droite (comme dans un navigateur).
+        bouton.setRolloverIcon(new IconeCalendrier(Theme.BLEU_FONCE));
+        bouton.setToolTipText("Ouvrir le calendrier");
+        bouton.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 10));
+        bouton.setContentAreaFilled(false);
+        bouton.setFocusPainted(false);
+        bouton.setFocusable(false);
+        bouton.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+        texte.setLayout(new BorderLayout());
+        texte.add(bouton, BorderLayout.EAST);
         add(texte, BorderLayout.CENTER);
-        add(bouton, BorderLayout.EAST);
 
         int derniereAnnee = LocalDate.now().getYear() + (jusquAujourdhui ? 0 : 5);
         for (int annee = derniereAnnee; annee >= PREMIERE_ANNEE; annee--) {
@@ -106,7 +116,7 @@ public class ChampDate extends JPanel {
         return texte;
     }
 
-    /** Fiche en lecture seule : on ne tape plus et le bouton disparaît. */
+    /** Fiche en lecture seule : on ne tape plus et l'icône disparaît. */
     public void verrouiller() {
         texte.setEditable(false);
         texte.setBackground(Theme.FOND);
@@ -129,9 +139,9 @@ public class ChampDate extends JPanel {
         }
         dessinerMois();
         fenetre.pack();
-        // sous le bouton, aligné sur son bord droit, pour rester dans la fenêtre du formulaire
-        Point coin = bouton.getLocationOnScreen();
-        fenetre.setLocation(coin.x + bouton.getWidth() - fenetre.getWidth(), coin.y + bouton.getHeight() + 2);
+        // sous le champ, aligné sur son bord droit, pour rester dans la fenêtre du formulaire
+        Point coin = texte.getLocationOnScreen();
+        fenetre.setLocation(coin.x + texte.getWidth() - fenetre.getWidth(), coin.y + texte.getHeight() + 2);
         fenetre.setVisible(true);
     }
 
