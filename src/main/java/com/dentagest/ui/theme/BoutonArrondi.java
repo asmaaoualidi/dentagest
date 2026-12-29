@@ -1,5 +1,7 @@
 package com.dentagest.ui.theme;
 
+import com.dentagest.ui.layout.Icones;
+import javax.swing.Icon;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Dimension;
@@ -28,6 +30,14 @@ public class BoutonArrondi extends JButton {
     public BoutonArrondi(String texte, Style style) {
         super(texte);
         this.style = style;
+        Icon icone = Icones.pourBouton(texte);
+        if (icone != null) {
+            setIcon(icone);
+            setIconTextGap(8);
+            if (texte.startsWith("+ ")) {
+                setText(texte.substring(2)); // l'icône remplace le « + » écrit
+            }
+        }
         setFont(Theme.police(Font.BOLD, 14));
         setForeground(style == Style.SECONDAIRE ? Theme.BLEU : Color.WHITE);
         setContentAreaFilled(false);

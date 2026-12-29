@@ -81,12 +81,6 @@ public class MenuLateral extends JPanel {
         haut.setOpaque(false);
         haut.add(liste, BorderLayout.NORTH);
         add(haut, BorderLayout.CENTER);
-
-        JLabel version = new JLabel("Version 1.0 • EMSI Rabat");
-        version.setFont(Theme.police(Font.PLAIN, 11));
-        version.setForeground(Theme.BLEU_CLAIR);
-        version.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 0));
-        add(version, BorderLayout.SOUTH);
     }
 
     /** Met en évidence l'entrée de la page affichée. */
@@ -113,7 +107,25 @@ public class MenuLateral extends JPanel {
 
     /** Titre « Catalogue » : un clic affiche ou masque Actes et Médicaments. */
     private JButton creerBoutonCatalogue() {
-        JButton bouton = new JButton("Catalogue  \u25BE");
+        // La flèche est dessinée : le caractère « ▾ » s'affiche en carré avec certaines polices.
+        JButton bouton = new JButton("Catalogue") {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                boolean ouvert = !sousBoutons.isEmpty() && sousBoutons.get(0).isVisible();
+                int x = getWidth() - 26;
+                int y = getHeight() / 2;
+                int sens = ouvert ? -1 : 1;
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(getForeground());
+                g2.fillPolygon(new int[]{x, x + 10, x + 5},
+                        new int[]{y - 3 * sens, y - 3 * sens, y + 3 * sens}, 3);
+                g2.dispose();
+            }
+        };
         bouton.setIcon(Icones.de("CATALOGUE"));
         bouton.setIconTextGap(10);
         bouton.setHorizontalAlignment(SwingConstants.LEFT);
@@ -131,7 +143,6 @@ public class MenuLateral extends JPanel {
 
     private void ouvrirCatalogue(boolean ouvert) {
         sousBoutons.forEach(b -> b.setVisible(ouvert));
-        boutonCatalogue.setText(ouvert ? "Catalogue  \u25B4" : "Catalogue  \u25BE");
         revalidate();
         repaint();
     }
