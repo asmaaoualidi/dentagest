@@ -65,7 +65,7 @@ public class ConsultationsView extends JPanel {
     private final BoutonArrondi boutonModifier = new BoutonArrondi("Modifier", BoutonArrondi.Style.SECONDAIRE);
     private final BoutonArrondi boutonAjouterActe = new BoutonArrondi("Ajouter un acte", BoutonArrondi.Style.SECONDAIRE);
     private final BoutonArrondi boutonRetirerActe = new BoutonArrondi("Retirer l'acte", BoutonArrondi.Style.SECONDAIRE);
-    private final BoutonArrondi boutonDocuments = new BoutonArrondi("Ordonnances / Certificats \u25BE", BoutonArrondi.Style.PRINCIPAL);
+    private final BoutonArrondi boutonDocuments = new BoutonArrondi("Ordonnances / Certificats ", BoutonArrondi.Style.PRINCIPAL);
     private final JPopupMenu menuDocuments = new JPopupMenu();
     private final BoutonArrondi boutonTerminer = new BoutonArrondi("Terminer", BoutonArrondi.Style.PRINCIPAL);
     /** Vrai si la consultation sélectionnée est terminée (non modifiable). */
