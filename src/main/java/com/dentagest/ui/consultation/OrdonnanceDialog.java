@@ -72,16 +72,27 @@ public class OrdonnanceDialog extends JDialog {
         contenu.setBorder(BorderFactory.createEmptyBorder(22, 26, 22, 26));
         contenu.add(Theme.titre("Établir une ordonnance"), BorderLayout.NORTH);
 
-        // Ligne de saisie
-        JPanel saisie = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
-        saisie.setOpaque(false);
-        saisie.add(medicament);
-        saisie.add(new JLabel("Qté"));
-        saisie.add(quantite);
-        saisie.add(posologie);
+        // Ligne de saisie, sur deux rangées
+        JPanel rangee1 = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        rangee1.setOpaque(false);
+        rangee1.add(medicament);
+        rangee1.add(new JLabel("Qté"));
+        rangee1.add(quantite);
+
         BoutonArrondi ajouter = new BoutonArrondi("Ajouter la ligne", BoutonArrondi.Style.SECONDAIRE);
         ajouter.addActionListener(e -> ajouterLigne());
-        saisie.add(ajouter);
+
+        JPanel rangee2 = new JPanel(new BorderLayout(10, 0));
+        rangee2.setOpaque(false);
+        rangee2.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
+        rangee2.add(new JLabel("Posologie"), BorderLayout.WEST);
+        rangee2.add(posologie, BorderLayout.CENTER);
+        rangee2.add(ajouter, BorderLayout.EAST);
+
+        JPanel saisie = new JPanel(new BorderLayout(0, 8));
+        saisie.setOpaque(false);
+        saisie.add(rangee1, BorderLayout.NORTH);
+        saisie.add(rangee2, BorderLayout.SOUTH);
 
         Theme.styliserTableau(tableau);
         JPanel carte = Theme.carte();
@@ -107,7 +118,7 @@ public class OrdonnanceDialog extends JDialog {
         contenu.add(boutons, BorderLayout.SOUTH);
 
         setContentPane(contenu);
-        setSize(900, 480);
+        setSize(900, 560);
         setLocationRelativeTo(parent);
     }
 

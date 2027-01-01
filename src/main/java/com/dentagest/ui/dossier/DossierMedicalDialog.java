@@ -47,7 +47,7 @@ import javax.swing.JTable;
 import javax.swing.JTabbedPane;
 import javax.swing.JTextArea;
 import javax.swing.SwingWorker;
-
+import com.dentagest.ui.consultation.DocumentsPanel;
 /**
  * Fenêtre du dossier médical d'un patient (BF-09), ouverte depuis l'écran « Patients ».
  * Comme MedicalRecordPanel du code du professeur : en-tête du dossier, fiche du patient,
@@ -120,8 +120,9 @@ public class DossierMedicalDialog extends JDialog {
         contenu.add(bas, BorderLayout.SOUTH);
 
         setContentPane(contenu);
-        setPreferredSize(new Dimension(voitConsultations || voitFactures ? 1100 : 760, voitConsultations || voitFactures ? 760 : 560));
-        pack();
+        java.awt.Rectangle ecran = java.awt.GraphicsEnvironment
+                .getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        setSize(new Dimension(Math.min(1200, ecran.width), ecran.height));
         setLocationRelativeTo(parent);
         charger();
     }
@@ -179,6 +180,14 @@ public class DossierMedicalDialog extends JDialog {
         carte.add(titres, BorderLayout.NORTH);
         carte.add(fiche, BorderLayout.CENTER);
         carte.add(medecin, BorderLayout.SOUTH);
+        volets.addChangeListener(e -> {
+            int i = volets.getSelectedIndex();
+            String onglet = i < 0 ? "" : volets.getTitleAt(i);
+            boolean complet = !onglet.equals("Consultations") && !onglet.equals("Factures");
+            fiche.setVisible(complet);
+            medecin.setVisible(complet);
+            carte.revalidate();
+        });
         return carte;
     }
 
@@ -207,6 +216,9 @@ public class DossierMedicalDialog extends JDialog {
             JPanel attente = new JPanel(new BorderLayout());
             attente.add(Theme.sousTitre("Chargement…"), BorderLayout.NORTH);
             volets.addTab("Consultations", attente);
+        }
+        if (voitConsultations) {
+            volets.addTab("Ordonnances et certificats", new JPanel());
         }
         if (voitFactures) {
             // Volet ajouté à côté de « Consultations » : rempli après le chargement (il faut le numéro du dossier).
@@ -329,6 +341,17 @@ public class DossierMedicalDialog extends JDialog {
             ConsultationsView vue = new ConsultationsView(contexte);
             vue.afficherDossierDuPatient(dossier.idDossier(), patient.nomComplet());
             volets.setComponentAt(volets.indexOfTab("Consultations"), vue);
+        }
+        if (voitConsultations) {
+            DocumentsPanel documents = new DocumentsPanel(contexte.getConsultationController(),
+                    contexte.getOrdonnanceController(), contexte.getCertificatController(),
+                    dossier.idDossier(), patient.nomComplet());
+            volets.setComponentAt(volets.indexOfTab("Ordonnances et certificats"), documents);
+            volets.addChangeListener(e -> {
+                if (volets.getSelectedComponent() == documents) {
+                    documents.charger();
+                }
+            });
         }
         if (voitFactures) {
             // Factures de CE patient : liste, facturation d'une consultation, paiement, PDF.
