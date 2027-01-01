@@ -21,11 +21,11 @@ public enum Droit {
     ACCUEIL("Accueil", "Voir la page Home (rendez-vous du jour, chiffres, accès rapides)", AUCUN, CONSULTER, AUCUN),
 
     CATALOGUE_ACTES("Catalogues", "Gérer les actes et leurs prix de base",        AUCUN,      CONSULTER,  GERER),
-    CATALOGUE_MEDICAMENTS("Catalogues", "Gérer les médicaments",                  AUCUN,      CONSULTER,  GERER),
+    CATALOGUE_MEDICAMENTS("Catalogues", "Gérer les médicaments",                  AUCUN,      AUCUN,  GERER),
 
     PATIENTS("Patients", "Créer, modifier, rechercher et consulter un patient",   AUCUN,      GERER,      GERER),
     DOSSIER_MEDICAL("Dossier médical", "Consulter le dossier médical",            AUCUN,      CONSULTER,  GERER),
-    ANTECEDENTS("Antécédents", "Gérer la liste de référence et les antécédents d'un patient", AUCUN, AUCUN, GERER),
+    ANTECEDENTS("Antécédents", "Gérer la liste de référence et les antécédents d'un patient", AUCUN, GERER, GERER),
 
     // Partie Mohamed : rendez-vous et agenda
     RENDEZ_VOUS("Rendez-vous", "Planifier, modifier, annuler un rendez-vous",     AUCUN,      GERER,      GERER),
