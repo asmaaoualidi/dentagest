@@ -92,7 +92,11 @@ public class AgendaPanel extends JPanel {
         listeButton.addActionListener(e -> afficherListeRendezVous());
 
         BoutonArrondi actualiserButton = new BoutonArrondi("Actualiser", BoutonArrondi.Style.SECONDAIRE);
-        actualiserButton.addActionListener(e -> chargerRendezVous());
+        actualiserButton.addActionListener(e -> {
+            chargerPatients();
+            chargerMedecins();
+            chargerRendezVous();
+        });
 
         BoutonArrondi historiqueButton = new BoutonArrondi("Historique", BoutonArrondi.Style.SECONDAIRE);
         historiqueButton.addActionListener(e -> afficherListe(true));
@@ -114,6 +118,8 @@ public class AgendaPanel extends JPanel {
     }
 
     public void preparerNouveauRendezVous(LocalDateTime dateHeure) {
+        chargerPatients();   // relit les patients ajoutés depuis l'ouverture de l'écran
+        chargerMedecins();
         reinitialiserFormulaire();
 
         dateField.setText(dateHeure.toLocalDate().format(FORMAT_DATE));
