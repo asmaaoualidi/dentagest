@@ -143,6 +143,10 @@ public class DocumentsPanel extends JPanel {
     private File choisirFichier(String nom) {
         JFileChooser choix = new JFileChooser();
         choix.setSelectedFile(new File(nom));
-        return choix.showSaveDialog(this) == JFileChooser.APPROVE_OPTION ? choix.getSelectedFile() : null;
+        if (choix.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return null;
+        }
+        File f = choix.getSelectedFile();
+        return f.getName().toLowerCase().endsWith(".pdf") ? f : new File(f.getPath() + ".pdf");
     }
 }

@@ -120,6 +120,12 @@ public final class Icones implements Icon {
                 g2.drawRoundRect(2, 6, 16, 8, 8, 8);
                 g2.drawLine(10, 6, 10, 14);
             }
+            case "DEVIS" -> { // calculatrice
+                g2.drawRoundRect(4, 2, 12, 16, 3, 3);
+                g2.drawRect(7, 5, 6, 3);
+                g2.drawLine(7, 12, 13, 12);
+                g2.drawLine(7, 15, 13, 15);
+            }
             case "PARAMETRES" -> { // roue dentée
                 for (int i = 0; i < 8; i++) {
                     double angle = i * Math.PI / 4;

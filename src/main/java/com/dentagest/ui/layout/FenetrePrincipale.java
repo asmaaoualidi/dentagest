@@ -63,6 +63,7 @@ public class FenetrePrincipale extends JFrame {
             new EntreeMenu("ANTECEDENTS", "Antécédents", Droit.ANTECEDENTS, true, "Sara Moudnib"),
             new EntreeMenu("RENDEZ_VOUS", "Agenda et rendez-vous",
                     Droit.RENDEZ_VOUS, true, "Mohamed Abbad"),
+            new EntreeMenu("DEVIS", "Devis", Droit.CATALOGUE_ACTES, false, "Asmaa Oualidi"),
             new EntreeMenu("ACTES", "Actes", Droit.CATALOGUE_ACTES, false, "Asmaa Oualidi"),
             new EntreeMenu("MEDICAMENTS", "Médicaments", Droit.CATALOGUE_MEDICAMENTS, false, "Asmaa Oualidi"),
             // Une seule entrée « Finances » (onglets Caisse, Charges, Dépenses).
@@ -190,7 +191,11 @@ public class FenetrePrincipale extends JFrame {
                 return new PatientsView(contexte);
             case "ANTECEDENTS":
                 return new AntecedentsView(contexte.getAntecedentController());
-
+            case "DEVIS": {
+                com.dentagest.ui.devis.DevisView vue = new com.dentagest.ui.devis.DevisView(contexte);
+                chargeurs.put(entree.page(), vue::charger);
+                return vue;
+            }
             case "ACTES":
                 return new ActesView(contexte.getActController(), contexte.getControleAcces());
             case "MEDICAMENTS":
