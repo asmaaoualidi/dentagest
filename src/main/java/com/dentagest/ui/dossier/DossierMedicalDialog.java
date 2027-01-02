@@ -183,7 +183,8 @@ public class DossierMedicalDialog extends JDialog {
         volets.addChangeListener(e -> {
             int i = volets.getSelectedIndex();
             String onglet = i < 0 ? "" : volets.getTitleAt(i);
-            boolean complet = !onglet.equals("Consultations") && !onglet.equals("Factures");
+            boolean complet = !onglet.equals("Consultations") && !onglet.equals("Factures")
+                    && !onglet.equals("Ordonnances et certificats");
             fiche.setVisible(complet);
             medecin.setVisible(complet);
             carte.revalidate();
