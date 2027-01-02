@@ -46,17 +46,10 @@ public class EnTete extends JPanel {
         identite.add(nom);
         identite.add(role);
 
-        BoutonArrondi profil = new BoutonArrondi("Mon profil", BoutonArrondi.Style.SECONDAIRE);
-        profil.addActionListener(e -> monProfil.run());
-        BoutonArrondi motDePasse = new BoutonArrondi("Mot de passe", BoutonArrondi.Style.SECONDAIRE);
-        motDePasse.addActionListener(e -> changerMotDePasse.run());
-        BoutonArrondi deconnexion = new BoutonArrondi("Se déconnecter", BoutonArrondi.Style.SECONDAIRE);
-        deconnexion.addActionListener(e -> seDeconnecter.run());
+
 
         droite.add(identite);
-        droite.add(profil);
-        droite.add(motDePasse);
-        droite.add(deconnexion);
+
         add(droite, BorderLayout.EAST);
     }
 

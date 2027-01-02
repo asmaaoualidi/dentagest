@@ -67,13 +67,15 @@ public class FenetrePrincipale extends JFrame {
             new EntreeMenu("MEDICAMENTS", "Médicaments", Droit.CATALOGUE_MEDICAMENTS, false, "Asmaa Oualidi"),
             // Une seule entrée « Finances » (onglets Caisse, Charges, Dépenses).
             // Factures, paiements et situation financière d'un patient : dans son dossier médical (volet « Factures »).
-            new EntreeMenu("FINANCES", "Finances", Droit.CAISSE, false, "Maryam Khalfaoui"));
+            new EntreeMenu("FINANCES", "Finances", Droit.CAISSE, false, "Maryam Khalfaoui"),
+            new EntreeMenu("PARAMETRES", "Paramètres", Droit.AUTHENTIFICATION, false, "DentaGest"));
 
     private final ApplicationContext contexte;
     private final CardLayout pages = new CardLayout();
     private final JPanel zonePages = new JPanel(pages);
     private final MenuLateral menu;
     private EnTete enTete;
+    private Runnable deconnexion;
     /** Actions de rafraîchissement des pages, lancées à chaque affichage. */
     private final Map<String, Runnable> chargeurs = new HashMap<>();
     /** BNF-01 : ferme la session après une période sans activité. */
@@ -86,7 +88,11 @@ public class FenetrePrincipale extends JFrame {
         setMinimumSize(new Dimension(1180, 720));
         setIconImage(imageLogo());
         inactivite = new SurveillanceInactivite(() -> fermerSessionInactive(seDeconnecter));
-
+        deconnexion = () -> {
+            inactivite.arreter();
+            dispose();
+            seDeconnecter.run();
+        };
         List<EntreeMenu> autorisees = pagesAutorisees(contexte.getControleAcces());
         menu = new MenuLateral(autorisees, this::afficher);
         zonePages.setBackground(Theme.FOND);
@@ -195,7 +201,11 @@ public class FenetrePrincipale extends JFrame {
                 chargeurs.put(entree.page(), vue::chargerRendezVous);
                 return vue;
             }
-
+            case "PARAMETRES":
+                return new com.dentagest.ui.parametres.ParametresView(
+                        this::ouvrirProfil,
+                        () -> new ChangerMotDePasseDialog(this, contexte.getAuthController()).setVisible(true),
+                        deconnexion);
             case "FINANCES":
                 return pageFinances(entree.page());
             default:
