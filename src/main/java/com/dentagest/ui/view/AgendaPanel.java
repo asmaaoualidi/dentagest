@@ -94,10 +94,14 @@ public class AgendaPanel extends JPanel {
         BoutonArrondi actualiserButton = new BoutonArrondi("Actualiser", BoutonArrondi.Style.SECONDAIRE);
         actualiserButton.addActionListener(e -> chargerRendezVous());
 
+        BoutonArrondi historiqueButton = new BoutonArrondi("Historique", BoutonArrondi.Style.SECONDAIRE);
+        historiqueButton.addActionListener(e -> afficherListe(true));
+
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 3));
         actions.setOpaque(false);
         actions.add(nouveauButton);
         actions.add(listeButton);
+        actions.add(historiqueButton);
         actions.add(actualiserButton);
 
         JPanel haut = new JPanel(new BorderLayout(8, 8));
@@ -227,6 +231,12 @@ public class AgendaPanel extends JPanel {
     }
 
     public void chargerRendezVous() {
+        remplirListe(false);
+        calendrierPanel.afficherCalendrier();
+    }
+
+    /** Remplit la liste avec les rendez-vous à venir, ou avec les rendez-vous passés. */
+    private void remplirListe(boolean passes) {
         model.setRowCount(0);
 
         String sql = """
@@ -244,11 +254,14 @@ public class AgendaPanel extends JPanel {
                 INNER JOIN patient p ON p.id = r.patient_id
                 INNER JOIN medecin m ON m.id = r.medecin_id
                 INNER JOIN `user` u ON u.id = m.id
-                ORDER BY r.date_heure
-                """;
+                """
+                + (passes
+                ? "WHERE r.date_heure < ? ORDER BY r.date_heure DESC"
+                : "WHERE r.date_heure >= ? ORDER BY r.date_heure");
 
-        try (PreparedStatement ps = connection.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+            ps.setTimestamp(1, Timestamp.valueOf(LocalDateTime.now()));
+            ResultSet rs = ps.executeQuery(); // fermé avec la requête
 
             while (rs.next()) {
                 LocalDateTime dateHeure =
@@ -274,8 +287,6 @@ public class AgendaPanel extends JPanel {
         } catch (SQLException e) {
             afficherErreur("Impossible de charger les rendez-vous.", e);
         }
-
-        calendrierPanel.afficherCalendrier();
     }
 
     private boolean enregistrerRendezVous(boolean modification) {
@@ -564,7 +575,11 @@ public class AgendaPanel extends JPanel {
     }
 
     private void afficherListeRendezVous() {
-        chargerRendezVous();
+        afficherListe(false);
+    }
+
+    private void afficherListe(boolean passes) {
+        remplirListe(passes);
 
         Theme.styliserTableau(tableau);
         tableau.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
@@ -582,7 +597,7 @@ public class AgendaPanel extends JPanel {
 
         JDialog dialogue = new JDialog(
                 SwingUtilities.getWindowAncestor(this),
-                "Liste des rendez-vous",
+                passes ? "Historique des rendez-vous" : "Liste des rendez-vous",
                 Dialog.ModalityType.APPLICATION_MODAL
         );
 
@@ -620,7 +635,7 @@ public class AgendaPanel extends JPanel {
         doubleClic = new java.awt.event.MouseAdapter() {
             @Override
             public void mouseClicked(java.awt.event.MouseEvent e) {
-                if (e.getClickCount() == 2) {
+                if (!passes && e.getClickCount() == 2) {
                     Long id = getIdSelectionne();
                     if (id != null) {
                         dialogue.dispose();
@@ -632,8 +647,10 @@ public class AgendaPanel extends JPanel {
         tableau.addMouseListener(doubleClic);
 
         JPanel boutons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        boutons.add(consulterButton);
-        boutons.add(annulerButton);
+        if (!passes) { // l'historique se consulte seulement
+            boutons.add(consulterButton);
+            boutons.add(annulerButton);
+        }
         boutons.add(fermerButton);
 
         dialogue.setLayout(new BorderLayout(8, 8));
@@ -642,6 +659,9 @@ public class AgendaPanel extends JPanel {
         dialogue.setSize(950, 430);
         dialogue.setLocationRelativeTo(this);
         dialogue.setVisible(true);
+        if (passes) {
+            remplirListe(false);
+        }
     }
 
     private static PastilleStatut pastilleStatut() {

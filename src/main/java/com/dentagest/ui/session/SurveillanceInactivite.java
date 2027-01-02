@@ -77,6 +77,5 @@ public class SurveillanceInactivite {
                 System.err.println("Valeur ignorée pour " + PROPRIETE_SECONDES + " : " + valeur);
             }
         }
-        return MINUTES_PAR_DEFAUT * 60 * 1000;
-    }
+        return com.dentagest.config.Parametres.minutesInactivite() * 60 * 1000;    }
 }

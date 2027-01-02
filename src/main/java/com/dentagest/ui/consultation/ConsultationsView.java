@@ -209,7 +209,12 @@ public class ConsultationsView extends JPanel {
      */
     public void afficherDossierDuPatient(Long idDossierAffiche, String nomPatientAffiche) {
         choixPatient.setVisible(false);
+        choixPatient.getParent().getParent().setVisible(false);
+        setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
         afficherDossier(idDossierAffiche, nomPatientAffiche);
+        while (menuDocuments.getComponentCount() > 2) {
+            menuDocuments.remove(2);
+        }
     }
 
     private void patientChoisi() {

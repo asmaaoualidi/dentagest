@@ -294,12 +294,15 @@ public class CalendrierPanel extends JPanel {
                 WHERE r.date_heure >= ?
                   AND r.date_heure < ?
                   AND r.statut <> 'ANNULE'
+                  AND r.date_heure >= ?
                 ORDER BY r.date_heure
                 """;
 
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             ps.setTimestamp(1, Timestamp.valueOf(debut));
             ps.setTimestamp(2, Timestamp.valueOf(fin));
+            // Les rendez-vous passés ne sont plus dans l'agenda : voir « Historique ».
+            ps.setTimestamp(3, Timestamp.valueOf(LocalDateTime.now()));
 
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
