@@ -120,6 +120,15 @@ public final class Icones implements Icon {
                 g2.drawRoundRect(2, 6, 16, 8, 8, 8);
                 g2.drawLine(10, 6, 10, 14);
             }
+            case "PARAMETRES" -> { // roue dentée
+                for (int i = 0; i < 8; i++) {
+                    double angle = i * Math.PI / 4;
+                    g2.drawLine((int) Math.round(10 + 5 * Math.cos(angle)), (int) Math.round(10 + 5 * Math.sin(angle)),
+                            (int) Math.round(10 + 8 * Math.cos(angle)), (int) Math.round(10 + 8 * Math.sin(angle)));
+                }
+                g2.drawOval(5, 5, 10, 10);
+                g2.drawOval(8, 8, 4, 4);
+            }
             case "FINANCES" -> { // portefeuille
                 g2.drawRoundRect(2, 5, 16, 12, 3, 3);
                 g2.drawLine(4, 5, 14, 2);
